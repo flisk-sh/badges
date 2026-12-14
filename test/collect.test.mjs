@@ -13,6 +13,7 @@ test("counts only people outside the team", () => {
     ["ada-renamed", "grace"],
   );
   assert.equal(isOutside(prs[1], settings), true, "a COLLABORATOR still counts");
+  assert.equal(isOutside({ ...prs[1], authorAssociation: "MEMBER" }, settings), true, "a MEMBER still counts");
 });
 
 test("one record per account id, newest login, best rank, sorted merges", () => {

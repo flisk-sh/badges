@@ -6,7 +6,7 @@ Live at **https://badges.flisk.si**. Each person has a page at `https://badges.f
 
 ## What a page shows
 
-- **Level**, from merged PRs: Contributor (1), Regular (5), Core (15), Veteran (30), Elite (50), Legend (100). These are the same tiers as the Flisk Discord roles.
+- **Level**, from merged PRs: Contributor (1), Regular (5), Core (15), Veteran (30), Elite (50), Legend (100), Mythic (250), Titan (500), Immortal (1000). These are the same tiers as the Flisk Discord roles.
 - **Belt**, from the hardest `rank: N kyu` or `rank: N dan` label on an issue the person's PRs fixed.
 - **Founding seat**, the numbered seat claimed in the Flisk Discord. The first 100 people get one; the page shows how to claim yours.
 - **Badges** to embed: `card.svg`, `plate.svg` and `medal.svg`, with copy-ready Markdown.
@@ -15,7 +15,7 @@ Live at **https://badges.flisk.si**. Each person has a page at `https://badges.f
 
 `build.mjs` reads GitHub's public merge record with the GitHub API and writes a static site. No model is involved, and the same data always gives the same pages. A workflow rebuilds the site every 30 minutes and publishes it to GitHub Pages.
 
-Counted: merged PRs by people, not bots, whose author is not an owner or member of the org and is not a maintainer named in `config.json`.
+Counted: merged PRs by people, not bots, whose author is not an owner of the org and is not a maintainer named in `config.json`.
 
 ## The saved record
 

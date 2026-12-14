@@ -115,14 +115,13 @@ export function githubClient({ token, fetch = globalThis.fetch }) {
   };
 }
 
-// Counts PRs from outside the team: people, not bots, and not owners, members or the
-// maintainers named in config. An outside contributor later given write access
-// (COLLABORATOR) still counts, the same rule as Flisk's hall of fame.
+// Counts PRs from outside the team: people, not bots, and not owners or the maintainers
+// named in config. Contributors are invited to the org, so MEMBER and COLLABORATOR count.
 export function isOutside(pr, { maintainers }) {
   const author = pr.author;
   if (!author || author.__typename !== "User" || !author.databaseId) return false;
   if (maintainers.some((m) => m.toLowerCase() === author.login.toLowerCase())) return false;
-  return !["OWNER", "MEMBER"].includes(pr.authorAssociation);
+  return pr.authorAssociation !== "OWNER";
 }
 
 export function aggregate(prs, { maintainers = [], optout = [], latest = 5 } = {}) {
