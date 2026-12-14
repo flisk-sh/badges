@@ -8,6 +8,9 @@ export const TIERS = [
   { name: "Veteran", at: 30, color: "8b5cf6" },
   { name: "Elite", at: 50, color: "f59e0b" },
   { name: "Legend", at: 100, color: "ef4444" },
+  { name: "Mythic", at: 250, color: "ec4899" },
+  { name: "Titan", at: 500, color: "eab308" },
+  { name: "Immortal", at: 1000, color: "e11d48" },
 ];
 
 // Below the first tier everyone is a contributor, in Flisk green.

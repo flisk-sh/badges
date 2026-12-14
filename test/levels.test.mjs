@@ -2,16 +2,20 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BELTS, beltFor, nextTier, rankName, rankValue, STARTER, TIERS, tierFor } from "../src/levels.mjs";
 
-test("tiers start at 5, 15, 30, 50 and 100 merged PRs", () => {
+test("tiers start at 5, 15, 30, 50, 100, 250, 500 and 1000 merged PRs", () => {
   assert.equal(tierFor(1), STARTER);
   assert.equal(tierFor(4).name, "Contributor");
   assert.equal(tierFor(5).name, "Regular");
   assert.equal(tierFor(29).name, "Core");
   assert.equal(tierFor(100).name, "Legend");
-  assert.equal(tierFor(400).name, "Legend");
+  assert.equal(tierFor(249).name, "Legend");
+  assert.equal(tierFor(250).name, "Mythic");
+  assert.equal(tierFor(500).name, "Titan");
+  assert.equal(tierFor(1000).name, "Immortal");
   assert.equal(nextTier(4).name, "Regular");
   assert.equal(nextTier(15).name, "Veteran");
-  assert.equal(nextTier(100), null);
+  assert.equal(nextTier(100).name, "Mythic");
+  assert.equal(nextTier(1000), null);
 });
 
 test("dan ranks above every kyu, and 1 kyu above 8 kyu", () => {
