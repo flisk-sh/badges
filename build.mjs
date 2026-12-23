@@ -49,10 +49,10 @@ try {
   }
 } catch (error) {
   if (!(error instanceof LearnListError) && !(error instanceof SyntaxError)) throw error;
-  console.error(`Build stopped. ${error.message}`);
+  console.error(`Build stopped. ${String(error.message).replace(/[\r\n]+/g, " ")}`);
   process.exit(1);
 }
-for (const entry of learn.skipped) console.warn(`Skipped Learn badge ${entry}: this build has no page for that kind.`);
+for (const entry of learn.skipped) console.warn(`Skipped Learn badge ${String(entry).replace(/[\r\n]+/g, " ")}: this build has no page for that kind.`);
 
 let result;
 if (opts.fixture) {

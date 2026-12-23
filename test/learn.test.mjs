@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
-import { createRequire } from "node:module";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,7 +12,10 @@ import { answer, serve } from "../tools/learn-stand-in.mjs";
 
 const here = (file) => fileURLToPath(new URL(file, import.meta.url));
 const read = (file) => JSON.parse(readFileSync(here(file), "utf8"));
-const status = createRequire(import.meta.url)("../web/status.js");
+// The page loads this file as a plain script. Run it the same way, with a `module` to catch what it offers.
+const loaded = { exports: {} };
+new Function("module", readFileSync(new URL("../web/status.js", import.meta.url), "utf8"))(loaded);
+const status = loaded.exports;
 
 const list = read("./fixtures/learn.json");
 const prs = read("./fixtures/prs.json");
