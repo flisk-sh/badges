@@ -109,3 +109,18 @@ test("revoked numbers stay taken without displaying a badge for the former holde
   assert.match(pages["ada-renamed-101/index.html"], /Claim your numbered Flisk Contributor badge/);
   assert.equal(contributors.find((p) => p.login === "ada-renamed").seat, null);
 });
+
+test("every page kind uses Flisk Sans: the stylesheet link comes first, no old font host or family is left", () => {
+  const pages = Object.entries(site).filter(([path]) => path.endsWith(".html")); // index, 404 and one page per person
+  assert.ok(pages.some(([path]) => path === "index.html") && pages.some(([path]) => path === "404.html") && pages.length >= 4);
+  const link = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
+  for (const [path, html] of pages) {
+    assert.ok(html.includes(link), path);
+    assert.ok(html.indexOf(link) < html.indexOf("<style>"), `${path}: the font link comes before the inline style`);
+    assert.ok(html.includes('"Flisk Sans"'), path);
+    assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic|Fraunces|JetBrains Mono/, path);
+    assert.match(html, /Flisk Sans loads from GitHub \(the stylesheet from flisk\.si\), so GitHub receives your IP address/, path);
+    assert.ok(!/content-security-policy/i.test(html), `${path}: GitHub Pages sets no policy, so a tag would be the only one`);
+  }
+  assert.match(pages[0][1], /h1,\.num\{font-weight:450;letter-spacing:-\.016em/);
+});

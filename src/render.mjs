@@ -158,19 +158,19 @@ export function cardSvg(person) {
   );
 }
 
-const FONTS =
-  '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-  '<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">';
+// The typeface is Flisk Sans, from the one shared stylesheet on flisk.si (its font files come from raw.githubusercontent.com).
+export const FONT_LINK = '<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
+const SANS = '"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif';
 
 const CSS = `
-:root{--seat:#0e7490;--paper:#eeece5;--bg2:#e5e2d9;--ink:#04120a;--faint:#71717a;--rule:#04120a;--hair:#cfcabd;--accent:#22c55e;--acc-text:#137a3a}
+:root{--seat:#0e7490;--paper:#eeece5;--bg2:#e5e2d9;--ink:#04120a;--faint:#5d5d66;--rule:#04120a;--hair:#cfcabd;--accent:#22c55e;--acc-text:#137a3a}
 @media (prefers-color-scheme:dark){:root{--seat:#22d3ee;--paper:#08080c;--bg2:#111116;--ink:#eeece5;--faint:#a1a1aa;--rule:#eeece5;--hair:#2a2a30;--acc-text:#6ee7a0}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "JetBrains Mono",ui-monospace,monospace}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 ${SANS};letter-spacing:normal}
 a{color:var(--acc-text)}
 main{max-width:880px;margin:0 auto;padding:48px 16px 64px}
 .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
-h1,.num{font-family:Fraunces,Georgia,serif;font-weight:800;letter-spacing:-.02em;margin:0}
+h1,.num{font-weight:450;letter-spacing:-.016em;margin:0}
 h1{font-size:clamp(36px,8vw,64px);line-height:1;word-break:break-word}
 h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 12px;font-weight:700}
 section{border-top:2px solid var(--rule);padding:20px 0 28px}
@@ -191,7 +191,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .embeds{display:grid;gap:18px}
 .embed{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .embed img{max-width:100%;height:auto}
-ol{padding-left:20px;margin:8px 0}li{margin:4px 0}code{background:var(--bg2);padding:1px 4px}
+ol{padding-left:20px;margin:8px 0}li{margin:4px 0}code,pre{font-family:${MONO}}code{background:var(--bg2);padding:1px 4px}
 pre{margin:0;padding:10px 12px;background:var(--bg2);overflow-x:auto;font-size:12px;white-space:pre}
 footer{border-top:1px solid var(--hair);padding-top:16px;font-size:12px;color:var(--faint)}
 @media (max-width:560px){td+td,th+th{padding-left:8px}.stats{grid-template-columns:repeat(2,1fr)}.stats>div{border-bottom:1px solid var(--hair)}.hide-sm{display:none}}
@@ -209,7 +209,7 @@ function page({ title, description, path, body }) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <link rel="icon" href="https://flisk.si/favicon.ico">
-${FONTS}
+${FONT_LINK}
 <style>${CSS}</style>
 </head>
 <body>
@@ -222,10 +222,13 @@ ${body}
 `;
 }
 
+const PRIVACY = "The typeface Flisk Sans loads from GitHub (the stylesheet from flisk.si), so GitHub receives your IP address.";
+
 const FOOTER = (updated) =>
   `<footer>Built from GitHub's public merge record of <a href="https://github.com/flisk-sh">flisk-sh</a>, every 30 minutes. Last built ${esc(updated)}. ` +
   `Counts merged pull requests by people outside the Flisk team, across the org's public repos. ` +
   `To hide your page, open a PR adding your GitHub user id to <a href="https://github.com/flisk-sh/badges/blob/main/optout.json">optout.json</a>. ` +
+  `${PRIVACY} ` +
   `<a href="https://github.com/flisk-sh/badges">Source</a>.</footer>`;
 
 function seatSection(person, { seatsLeft, totalSeats }) {
@@ -361,7 +364,7 @@ export function notFoundPage() {
     title: "Not found · Flisk badges",
     description: "No badge page here.",
     path: "/404.html",
-    body: `<div class="label">Flisk · badges</div><div class="top"><h1>No page here</h1></div><section><p>A page appears within 30 minutes of a first merged pull request in <a href="https://github.com/flisk-sh">flisk-sh</a>. See <a href="${SITE}/">all contributors</a>.</p></section>`,
+    body: `<div class="label">Flisk · badges</div><div class="top"><h1>No page here</h1></div><section><p>A page appears within 30 minutes of a first merged pull request in <a href="https://github.com/flisk-sh">flisk-sh</a>. See <a href="${SITE}/">all contributors</a>.</p></section><footer>${PRIVACY}</footer>`,
   });
 }
 

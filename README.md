@@ -23,6 +23,10 @@ The `flisk-sh/flisk` repository can no longer be read, so `records/2026-11-24.js
 
 `registry.issue` in `config.json` is the seat list issue in `flisk-sh/flisk-cli`. A list that cannot be read, or that lacks a saved seat, stops the build and the last published site stays up. If you revoke a seat, keep its number in the list.
 
+## Privacy
+
+The pages use the typeface Flisk Sans. The stylesheet comes from flisk.si and the font files from GitHub (raw.githubusercontent.com), so GitHub receives the visitor's IP address when a page loads. The SVG badges load nothing.
+
 ## Run it locally
 
 ```bash
