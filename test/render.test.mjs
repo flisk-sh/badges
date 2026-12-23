@@ -124,3 +124,8 @@ test("every page kind uses Flisk Sans: the stylesheet link comes first, no old f
   }
   assert.match(pages[0][1], /h1,\.num\{font-weight:450;letter-spacing:-\.016em/);
 });
+
+test("pages say how often they are built", () => {
+  assert.match(site["grace-202/index.html"], /about every 6 hours/);
+  assert.doesNotMatch(Object.values(site).join(""), /30 minutes/);
+});

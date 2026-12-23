@@ -226,7 +226,7 @@ ${scripts}</body>
 const PRIVACY = "The typeface Flisk Sans loads from GitHub (the stylesheet from flisk.si), so GitHub receives your IP address.";
 
 const FOOTER = (updated) =>
-  `<footer>Built from GitHub's public merge record of <a href="https://github.com/flisk-sh">flisk-sh</a>, every 30 minutes. Last built ${esc(updated)}. ` +
+  `<footer>Built from GitHub's public merge record of <a href="https://github.com/flisk-sh">flisk-sh</a>, about every 6 hours. Last built ${esc(updated)}. ` +
   `Counts merged pull requests by people outside the Flisk team, across the org's public repos. ` +
   `To hide your page, open a PR adding your GitHub user id to <a href="https://github.com/flisk-sh/badges/blob/main/optout.json">optout.json</a>. ` +
   `${PRIVACY} ` +
@@ -243,7 +243,7 @@ function seatSection(person, { seatsLeft, totalSeats }) {
   <ol>
     <li>Join <a href="${DISCORD}">the Flisk Discord</a>.</li>
     <li>Post the link of one of your merged PRs in <code>#start-here</code>.</li>
-    <li>The bot gives you your number, your level roles and the private <code>#contributors</code> channel. This page shows the number within 30 minutes.</li>
+    <li>The bot gives you your number, your level roles and the private <code>#contributors</code> channel. This page shows the number within a few hours.</li>
   </ol>
   ${seatsLeft ? `<p class="label">First ${totalSeats} only. ${seatsLeft} left.</p>` : ""}
 </section>`;
@@ -366,7 +366,7 @@ export function notFoundPage() {
     title: "Not found · Flisk badges",
     description: "No badge page here.",
     path: "/404.html",
-    body: `<div class="label">Flisk · badges</div><div class="top"><h1>No page here</h1></div><section><p>A page appears within 30 minutes of a first merged pull request in <a href="https://github.com/flisk-sh">flisk-sh</a>. See <a href="${SITE}/">all contributors</a>.</p></section><footer>${PRIVACY}</footer>`,
+    body: `<div class="label">Flisk · badges</div><div class="top"><h1>No page here</h1></div><section><p>A page appears within a few hours of a first merged pull request in <a href="https://github.com/flisk-sh">flisk-sh</a>. See <a href="${SITE}/">all contributors</a>.</p></section><footer>${PRIVACY}</footer>`,
   });
 }
 
