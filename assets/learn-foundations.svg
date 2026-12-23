@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" width="1200" height="627" role="img" aria-label="Flisk Foundations badge, the same preview image for everyone">
+  <rect width="1200" height="627" fill="#0b1f14"/>
+  <rect x="24" y="24" width="1152" height="579" rx="18" fill="none" stroke="#22c55e" stroke-width="3"/>
+  <g transform="translate(195 313)">
+    <polygon points="0,-190 165,-95 165,95 0,190 -165,95 -165,-95" fill="#15803d" stroke="#86efac" stroke-width="6"/>
+    <polygon points="0,-150 130,-75 130,75 0,150 -130,75 -130,-75" fill="#0b1f14" stroke="#22c55e" stroke-width="3"/>
+    <path d="M-60 5 L-18 47 L62 -43" fill="none" stroke="#86efac" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" fill="#ecfdf5">
+    <text x="380" y="150" font-size="30" fill="#86efac" letter-spacing="3">FLISK LEARN</text>
+    <text x="380" y="235" font-size="76" font-weight="700">Flisk Foundations</text>
+    <text x="380" y="300" font-size="34" fill="#bbf7d0">Passed the exam on the whole Flisk ecosystem</text>
+    <text x="380" y="395" font-size="40" font-weight="700">Valid for 12 months</text>
+    <text x="380" y="445" font-size="28" fill="#bbf7d0">Open book, not supervised</text>
+    <text x="380" y="540" font-size="24" fill="#86efac">badges.flisk.si · the name and dates are on the page</text>
+  </g>
+</svg>

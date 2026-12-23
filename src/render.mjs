@@ -2,6 +2,7 @@
 // embeddable SVGs per person, plus a leaderboard. No client-side script, no web fonts in SVGs.
 
 import { beltFor, nextTier, rankName, tierFor, TIERS } from "./levels.mjs";
+import { KINDS, LEARN_ORIGIN, longDay } from "./learn.mjs";
 
 export const SITE = "https://badges.flisk.si";
 export const DISCORD = "https://discord.gg/qMu5Xn8Kaq";
@@ -197,7 +198,7 @@ footer{border-top:1px solid var(--hair);padding-top:16px;font-size:12px;color:va
 @media (max-width:560px){td+td,th+th{padding-left:8px}.stats{grid-template-columns:repeat(2,1fr)}.stats>div{border-bottom:1px solid var(--hair)}.hide-sm{display:none}}
 `;
 
-function page({ title, description, path, body }) {
+function page({ title, description, path, body, head = "", css = "", scripts = "" }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -208,16 +209,16 @@ function page({ title, description, path, body }) {
 <link rel="canonical" href="${SITE}${path}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<link rel="icon" href="https://flisk.si/favicon.ico">
+${head}<link rel="icon" href="https://flisk.si/favicon.ico">
 ${FONT_LINK}
-<style>${CSS}</style>
+<style>${CSS}${css}</style>
 </head>
 <body>
 <script src="https://flisk.si/assets/bar.js" defer></script>
 <main>
 ${body}
 </main>
-</body>
+${scripts}</body>
 </html>
 `;
 }
@@ -248,7 +249,7 @@ function seatSection(person, { seatsLeft, totalSeats }) {
 </section>`;
 }
 
-export function personPage(person, { updated, seatsLeft = null, totalSeats = 100 }) {
+export function personPage(person, { updated, seatsLeft = null, totalSeats = 100, learn = [] }) {
   const { tier, belt, next, rank, seat } = describe(person);
   const base = `${SITE}/${slug(person)}`;
   const from = TIERS.includes(tier) ? tier.at : 0;
@@ -294,6 +295,7 @@ export function personPage(person, { updated, seatsLeft = null, totalSeats = 100
   </table>
   <p class="label">Repos: ${person.repos.map(esc).join(", ")}</p>
 </section>
+${learnSection(learn, updated)}
 ${seatSection(person, { seatsLeft, totalSeats })}
 <section>
   <h2>Put it in your README</h2>
@@ -369,14 +371,19 @@ export function notFoundPage() {
 }
 
 // Every file the site needs, as { path: contents }. build.mjs writes them to disk.
-export function renderSite({ people, repos, updated, seats = [], totalSeats = 100 }) {
+export function renderSite({ people, repos, updated, seats = [], totalSeats = 100, learn = [], optout = [], learnOrigin = LEARN_ORIGIN }) {
   const claimed = seats.filter(({ n }) => n > 0 && n <= totalSeats).length;
   const seatsLeft = seats.length ? Math.max(totalSeats - claimed, 0) : null;
   const files = {
     "index.html": indexPage(people, { updated, repos, claimed, totalSeats }),
     "404.html": notFoundPage(),
     "robots.txt": `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.txt\n`,
-    "sitemap.txt": [`${SITE}/`, ...people.map((p) => `${SITE}/${slug(p)}/`)].join("\n") + "\n",
+    "sitemap.txt":
+      [
+        `${SITE}/`,
+        ...people.map((p) => `${SITE}/${slug(p)}/`),
+        ...learn.filter((b) => !optout.includes(b.id)).map((b) => `${SITE}/learn/${b.code}/`),
+      ].join("\n") + "\n",
     CNAME: "badges.flisk.si\n",
     ".nojekyll": "",
     "data.json": `${JSON.stringify(
@@ -391,10 +398,14 @@ export function renderSite({ people, repos, updated, seats = [], totalSeats = 10
   };
   for (const person of people) {
     const dir = slug(person);
-    files[`${dir}/index.html`] = personPage(person, { updated, seatsLeft, totalSeats });
+    files[`${dir}/index.html`] = personPage(person, { updated, seatsLeft, totalSeats, learn: learn.filter((b) => b.id === person.id) });
     files[`${dir}/card.svg`] = cardSvg(person);
     files[`${dir}/plate.svg`] = plateSvg(person);
     files[`${dir}/medal.svg`] = medalSvg(person);
+  }
+  for (const badge of learn) {
+    const owner = people.find((p) => p.id === badge.id);
+    files[`learn/${badge.code}/index.html`] = learnPage(badge, { updated, learnOrigin, owner, noindex: optout.includes(badge.id) });
   }
   return files;
 }
@@ -402,4 +413,132 @@ export function renderSite({ people, repos, updated, seats = [], totalSeats = 10
 function summary(person) {
   const { tier, belt } = describe(person);
   return { tier: tier.name, belt: belt?.name ?? null, seat: person.seat ?? null };
+}
+
+// ---- Flisk Learn badges (ADR 0014 in flisk-sh/learn) ----
+
+// "2026-12-23 10:00 UTC" (the build's own stamp) back to a time.
+export function stampTime(updated) {
+  return Date.parse(`${updated.replace(" UTC", "").replace(" ", "T")}:00Z`);
+}
+
+// What the build knows. Learn's live answer can differ, and the page's script shows that instead.
+export function buildState(badge, updated) {
+  return Date.parse(badge.validUntil) <= stampTime(updated) ? "expired" : "valid";
+}
+
+function buildWords(badge, updated) {
+  return buildState(badge, updated) === "valid" ? `Valid until ${longDay(badge.validUntil)}` : `Expired on ${longDay(badge.validUntil)}`;
+}
+
+function learnSection(learn, updated) {
+  if (!learn.length) return "";
+  return `<section id="learn">
+  <h2>Flisk Learn</h2>
+  <table>
+    <tr><th>Badge</th><th class="hide-sm">Passed</th><th>Status as of ${esc(updated)}</th></tr>
+    ${learn
+      .map((b) => {
+        const kind = KINDS[b.badge];
+        return `<tr><td><a href="${SITE}/learn/${esc(b.code)}/">${esc(kind.title)}</a></td><td class="hide-sm">${esc(longDay(b.passed))}</td><td>${esc(buildWords(b, updated))}</td></tr>`;
+      })
+      .join("\n    ")}
+  </table>
+  <p class="label">Shared by this person on Flisk Learn. Open book, not supervised.</p>
+</section>`;
+}
+
+const LEARN_CSS = `
+.hex{flex:none;width:120px;height:120px}
+.hero{display:flex;gap:28px;align-items:center;flex-wrap:wrap;margin:12px 0 28px}
+.hero h1{font-size:clamp(30px,6vw,48px)}
+.hero p{margin:6px 0}
+.pill{display:inline-block;padding:6px 14px;border:1.5px solid;border-radius:999px;font-weight:700;font-size:14px;background:var(--bg2)}
+.pill[data-state=valid]{color:var(--acc-text);border-color:var(--accent)}
+.pill[data-state=expired]{color:var(--faint);border-color:var(--faint)}
+.pill[data-state=withdrawn]{color:#b42318;border-color:#b42318}
+.pill[data-state=unknown],.pill[data-state=checking]{color:#8a5a00;border-color:#c98a00;border-radius:12px}
+@media (prefers-color-scheme:dark){.pill[data-state=withdrawn]{color:#ff8a80;border-color:#ff8a80}.pill[data-state=unknown],.pill[data-state=checking]{color:#f5c76b;border-color:#f5c76b}}
+.note{display:block;margin-top:6px;font-size:12px;color:var(--faint)}
+body[data-state=expired] .hex,body[data-state=withdrawn] .hex,body[data-state=unknown] .hex{filter:grayscale(1);opacity:.55}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 24px;margin:0}
+dt{color:var(--faint);font-size:13px}dd{margin:0;overflow-wrap:anywhere}
+.box{border:1px solid #c9a227;background:var(--bg2);padding:14px 16px;margin:20px 0}
+.box p{margin:6px 0}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
+.btn{display:inline-block;padding:12px 18px;border:1.5px solid var(--acc-text);font:700 15px/1.2 ${SANS};text-decoration:none;color:var(--acc-text);background:transparent;cursor:pointer}
+.btn.fill{background:var(--acc-text);color:var(--paper)}
+.btn[disabled]{opacity:.5;cursor:wait}
+[hidden]{display:none!important}
+@media (max-width:560px){.hex{width:84px;height:84px}.hero{gap:16px}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:10px}.btn{width:100%;text-align:center}}
+`;
+
+const HEX = `<svg class="hex" viewBox="-80 -80 160 160" role="img" aria-label="Flisk Learn badge"><polygon points="0,-76 66,-38 66,38 0,76 -66,38 -66,-38" fill="#15803d" stroke="#86efac" stroke-width="4"/><path d="M-26 2 L-8 20 L27 -18" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// The public page of one badge: /learn/<code>/. `owner` is the person's contributor record, when they have a page.
+export function learnPage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = null, noindex = false }) {
+  const kind = KINDS[badge.badge];
+  const state = buildState(badge, updated);
+  const path = `/learn/${badge.code}/`;
+  const passed = longDay(badge.passed);
+  const until = longDay(badge.validUntil);
+  const title = `${badge.login} passed ${kind.title}`;
+  const description = `Open book, not supervised. Passed ${passed}, ${state === "valid" ? "valid until" : "expired"} ${until}.`;
+  const image = `${SITE}/learn/${kind.image}`;
+  const head =
+    `<meta property="og:url" content="${SITE}${path}">\n` +
+    `<meta property="og:type" content="website">\n` +
+    `<meta property="og:site_name" content="Flisk badges">\n` +
+    `<meta property="og:image" content="${image}">\n` +
+    `<meta property="og:image:width" content="1200">\n` +
+    `<meta property="og:image:height" content="627">\n` +
+    `<meta property="og:image:alt" content="${esc(`${kind.title} badge: ${kind.summary}. Open book, not supervised.`)}">\n` +
+    `<meta name="twitter:card" content="summary_large_image">\n` +
+    (noindex ? `<meta name="robots" content="noindex">\n` : "");
+  const github = `https://github.com/${esc(badge.login)}`;
+  const body = `
+<div class="label">Flisk Learn badge · <a href="${SITE}/">badges.flisk.si</a></div>
+<div class="hero">
+  ${HEX}
+  <div>
+    <h1>${esc(kind.title)}</h1>
+    <p data-private><a href="${github}">${esc(badge.login)}</a> (GitHub account) passed the exam.</p>
+    <div id="status" data-api="${esc(learnOrigin)}" data-code="${esc(badge.code)}" data-badge="${esc(badge.badge)}" data-built="${esc(updated)}">
+      <span class="pill" data-state="${state}" role="status">${esc(buildWords(badge, updated))}</span>
+      <span class="note">as of ${esc(updated)}</span>
+    </div>
+  </div>
+</div>
+<section data-private>
+  <dl>
+    <dt>Passed</dt><dd>${esc(passed)}</dd>
+    <dt>Expiry date</dt><dd>${esc(until)}</dd>
+    <dt>Exam version</dt><dd>${esc(badge.version)}</dd>
+    <dt>Credential ID</dt><dd><code>${esc(badge.code)}</code></dd>
+    <dt>Issued by</dt><dd>Flisk, an open-source GitHub organization</dd>
+  </dl>
+  <div class="box">
+    <p><strong>What this shows, and what it does not</strong></p>
+    <p>Open book, not supervised. It shows that this GitHub account passed the exam.</p>
+    <p>It does not show who typed the answers, or that the person can do the work.</p>
+  </div>
+  <div class="btns">
+    <a class="btn fill" href="${github}">See the GitHub account</a>
+    <button class="btn" id="recheck" type="button" hidden>Check this badge again (live)</button>
+  </div>
+  ${owner ? `<p><a href="${SITE}/${esc(slug(owner))}/">Flisk contributor page of ${esc(owner.login)}</a></p>` : ""}
+</section>
+<section>
+  <p class="label">Status is read from learn.flisk.si when this page opens. If it cannot be read, the page says so and never shows "valid". Without JavaScript the page shows what was known when it was built, as of ${esc(updated)}. The only request this page sends to Learn is that status check, without cookies.</p>
+</section>
+<footer>${PRIVACY} <a href="https://github.com/flisk-sh/badges">Source</a>.</footer>`;
+  return page({
+    title,
+    description,
+    path,
+    body,
+    head,
+    css: LEARN_CSS,
+    scripts: `<script src="/learn/status.js" defer></script>\n`,
+  }).replace("<body>", `<body data-state="${state}">`);
 }
