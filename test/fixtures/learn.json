@@ -1,0 +1,9 @@
+{
+  "badges": [
+    {"code": "K7QF3M9XH2TD", "login": "ada-renamed", "id": 101, "badge": "foundations", "passed": "2026-12-23T09:00:00Z", "validUntil": "2027-12-23T09:00:00Z", "version": "foundations-1"},
+    {"code": "A1B2C3D4E5F6", "login": "linus-example", "id": 404, "badge": "foundations", "passed": "2025-01-10T12:30:00Z", "validUntil": "2026-01-10T12:30:00Z", "version": "foundations-1"},
+    {"code": "W1THDRAWN000", "login": "wendy-example", "id": 505, "badge": "foundations", "passed": "2026-12-01T08:00:00Z", "validUntil": "2027-12-01T08:00:00Z", "version": "foundations-1"},
+    {"code": "5T0RAGE503DN", "login": "sam-example", "id": 606, "badge": "foundations", "passed": "2026-12-02T08:00:00Z", "validUntil": "2027-12-02T08:00:00Z", "version": "foundations-1"},
+    {"code": "0PT00T000303", "login": "private-person", "id": 303, "badge": "foundations", "passed": "2026-12-03T08:00:00Z", "validUntil": "2027-12-03T08:00:00Z", "version": "foundations-1", "score": 97}
+  ]
+}

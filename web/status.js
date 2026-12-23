@@ -1,0 +1,95 @@
+// Asks Flisk Learn whether a badge is still good, and shows valid, expired, withdrawn or "could not check".
+// It never shows "valid" unless Learn said so in an answer it understood. No cookies are sent or stored.
+(function (root) {
+  "use strict";
+
+  // The pure part: an HTTP status and a parsed body in, one of four states out.
+  function classify(status, body, expectedBadge, now) {
+    if (!body || typeof body !== "object") return { state: "unknown" };
+    if (status === 404 && body.status === "withdrawn") return { state: "withdrawn" };
+    if (status !== 200) return { state: "unknown" };
+    if (body.badge !== expectedBadge) return { state: "unknown" };
+    var until = typeof body.validUntil === "string" ? Date.parse(body.validUntil) : NaN;
+    if (isNaN(until)) return { state: "unknown" };
+    if (body.status === "expired") return { state: "expired", validUntil: body.validUntil };
+    // Learn says valid, but its own date is already past: believe the date.
+    if (body.status === "valid") return { state: until <= now ? "expired" : "valid", validUntil: body.validUntil };
+    return { state: "unknown" };
+  }
+
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function longDay(iso) {
+    var d = new Date(iso);
+    return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
+  }
+
+  // The words for each state. None of the "could not check" words may say the badge is good.
+  function words(result, builtAt) {
+    if (result.state === "valid") return "Valid until " + longDay(result.validUntil);
+    if (result.state === "expired") return "Expired on " + longDay(result.validUntil);
+    if (result.state === "withdrawn") return "Withdrawn. This badge is private, was taken down, or never existed.";
+    if (result.state === "checking") return "Checking with Flisk Learn\u2026";
+    return "Could not check right now. The details below are only what was known when this page was built (" + builtAt + ").";
+  }
+
+  function check(doc, fetchFn) {
+    var box = doc.getElementById("status");
+    if (!box) return;
+    var pill = box.querySelector(".pill");
+    var note = box.querySelector(".note");
+    var button = doc.getElementById("recheck");
+    var privateParts = doc.querySelectorAll("[data-private]");
+    var api = box.getAttribute("data-api");
+    var code = box.getAttribute("data-code");
+    var badge = box.getAttribute("data-badge");
+    var builtAt = box.getAttribute("data-built");
+
+    function show(result, extra) {
+      pill.setAttribute("data-state", result.state);
+      pill.textContent = words(result, builtAt);
+      note.textContent = extra || "";
+      doc.body.setAttribute("data-state", result.state);
+      for (var i = 0; i < privateParts.length; i++) privateParts[i].hidden = result.state === "withdrawn";
+    }
+
+    function run() {
+      show({ state: "checking" });
+      if (button) button.disabled = true;
+      var control = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = setTimeout(function () { if (control) control.abort(); }, 8000);
+      var done = function (result) {
+        clearTimeout(timer);
+        if (button) button.disabled = false;
+        var at = new Date().toISOString().slice(11, 16) + " UTC";
+        show(result, result.state === "unknown" ? "" : "Asked Flisk Learn at " + at + ".");
+      };
+      try {
+        fetchFn(api + "/api/badge/" + encodeURIComponent(code), { credentials: "omit", signal: control ? control.signal : undefined })
+          .then(function (response) {
+            return response.json().then(
+              function (body) { return classify(response.status, body, badge, Date.now()); },
+              function () { return { state: "unknown" }; },
+            );
+          })
+          .then(done, function () { done({ state: "unknown" }); });
+      } catch (e) {
+        done({ state: "unknown" });
+      }
+    }
+
+    if (button) {
+      button.hidden = false;
+      button.addEventListener("click", run);
+    }
+    run();
+  }
+
+  var api = { classify: classify, words: words, check: check };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root && root.document && typeof root.fetch === "function") {
+    root.FliskBadge = api;
+    var start = function () { check(root.document, root.fetch.bind(root)); };
+    if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", start);
+    else start();
+  }
+})(typeof window === "object" ? window : null);
