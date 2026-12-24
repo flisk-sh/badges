@@ -12,7 +12,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { aggregate, attachSeats, collect, githubClient } from "./src/collect.mjs";
-import { KINDS, LEARN_ORIGIN, LearnListError, parseList, readList } from "./src/learn.mjs";
+import { isCertificate, KINDS, LEARN_ORIGIN, LearnListError, parseList, readList } from "./src/learn.mjs";
 import { renderSite } from "./src/render.mjs";
 
 function args(argv) {
@@ -39,13 +39,14 @@ const settings = { maintainers: config.maintainers, optout: optout.map((entry) =
 
 // Learn is read first and before anything is written: a bad answer stops the build with the old site untouched.
 let learn;
+const warn = (line) => console.warn(`Learn list: ${line}`);
 try {
   if (opts["learn-fixture"]) {
-    learn = parseList(JSON.parse(await readFile(opts["learn-fixture"], "utf8")));
+    learn = parseList(JSON.parse(await readFile(opts["learn-fixture"], "utf8")), { warn });
   } else if (opts.fixture && !opts["learn-origin"]) {
     learn = { badges: [], skipped: [] };
   } else {
-    learn = await readList({ origin: opts["learn-origin"] ?? LEARN_ORIGIN, tries: Number(opts["learn-tries"] ?? 3) });
+    learn = await readList({ origin: opts["learn-origin"] ?? LEARN_ORIGIN, tries: Number(opts["learn-tries"] ?? 3), warn });
   }
 } catch (error) {
   if (!(error instanceof LearnListError) && !(error instanceof SyntaxError)) throw error;
@@ -90,4 +91,5 @@ for (const [path, contents] of Object.entries(files)) {
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, contents);
 }
-console.log(`${result.people.length} people, ${learn.badges.length} Learn badges, ${Object.keys(files).length} files in ${outDir}`);
+const certificates = learn.badges.filter((b) => isCertificate(b.badge)).length;
+console.log(`${result.people.length} people, ${learn.badges.length - certificates} Learn badges, ${certificates} certificates, ${Object.keys(files).length} files in ${outDir}`);

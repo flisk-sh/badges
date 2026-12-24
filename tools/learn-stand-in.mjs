@@ -7,11 +7,12 @@ import { createServer } from "node:http";
 const list = JSON.parse(readFileSync(new URL("../test/fixtures/learn.json", import.meta.url), "utf8"));
 
 export function answer(path, { now = Date.now() } = {}) {
-  if (path === "/api/badges/public.json") return [200, { badges: list.badges }];
+  if (path === "/api/badges/public.json") return [200, { badges: list.badges, certificates: list.certificates }];
   const code = /^\/api\/badge\/([^/]+)$/.exec(path)?.[1];
   if (code === "5T0RAGE503DN") return [503, { error: "storage" }];
-  const badge = list.badges.find((b) => b.code === code && b.code !== "W1THDRAWN000");
+  const badge = [...list.badges, ...list.certificates].find((b) => b.code === code && b.code !== "W1THDRAWN000");
   if (!badge) return [404, { status: "withdrawn" }];
+  if (!badge.validUntil) return [200, { status: "valid", badge: badge.badge, passed: badge.passed }];
   const status = Date.parse(badge.validUntil) > now ? "valid" : "expired";
   return [200, { status, badge: badge.badge, passed: badge.passed, validUntil: badge.validUntil }];
 }
