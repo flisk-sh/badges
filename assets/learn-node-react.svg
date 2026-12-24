@@ -17,6 +17,6 @@
 <text x="432" y="300" font-size="82" font-weight="650" fill="#05261a" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif" letter-spacing="-2">Node.js and React</text>
 <text x="432" y="388" font-size="82" font-weight="650" fill="#05261a" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif" letter-spacing="-2">on Flisk</text>
 <rect x="432" y="430" width="704" height="2" fill="#c9a14a"/>
-<text x="432" y="478" font-size="21" font-weight="500" fill="#0b1f16" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif">Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics</text>
+<text x="432" y="478" font-size="18" font-weight="500" fill="#0b1f16" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif">Course topics: Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics</text>
 <text x="432" y="552" font-size="19" font-weight="400" fill="#4c5f55" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif">Checked automatically on the live app. The work was not supervised.</text>
 </svg>

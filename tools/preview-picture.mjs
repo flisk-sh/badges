@@ -27,7 +27,7 @@ export function previewSvg(kind) {
     text(300, 82, 650, "#05261a", first, ' letter-spacing="-2"') +
     (second ? text(388, 82, 650, "#05261a", second, ' letter-spacing="-2"') : "") +
     '<rect x="432" y="430" width="704" height="2" fill="#c9a14a"/>\n' +
-    text(478, 21, 500, "#0b1f16", skills) +
+    text(478, 18, 500, "#0b1f16", `Course topics: ${skills}`) +
     text(552, 19, 400, "#4c5f55", "Checked automatically on the live app. The work was not supervised.") +
     "</svg>\n"
   );

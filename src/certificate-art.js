@@ -97,7 +97,7 @@ ${text(X - 4, 806, name, ns, { w: 550, ls: n(-ns * 0.02) })}
 ${text(X, 950, 'for completing the course project, a full-stack web application', 46, { c: MUTE })}
 ${text(X, 1010, 'that runs online, and earning the certificate', 46, { c: MUTE })}
 ${text(X - 3, 1160, c.title, 104, { w: 650, ls: -2, c: DEEP, m: 1690 })}
-${text(X, 1262, c.skills, 40, { w: 500, m: 1690 })}
+${text(X, 1262, `Course topics: ${c.skills}`, 40, { w: 500, m: 1690 })}
 <rect x="${X}" y="1440" width="1690" height="2" fill="${LINE}"/>
 ${[['Date of issue', c.date, X, SANS], ['Certificate ID', c.code, X + 520, MONO]].map(([l, v, x, f]) => text(x, 1526, l, 34, { c: MUTE }) + text(x, 1586, v, 46, { w: 550, f })).join('')}
 ${text(X, 1700, 'GitHub account', 34, { c: MUTE })}${text(X, 1760, `github.com/${c.login}`, 46, { w: 550, m: 1340 })}
@@ -119,7 +119,7 @@ ${text(X - 2, 264, name, ns, { w: 550, ls: n(-ns * 0.02) })}
 <rect x="${X}" y="292" width="704" height="2" fill="${GOLD}"/>
 ${text(X, 334, 'completed the project and earned the certificate', 23, { c: MUTE })}
 ${text(X - 1, 398, c.title, 50, { w: 650, ls: -1, c: DEEP, m: 704 })}
-${text(X, 440, c.skills, 18, { w: 500, m: 704 })}
+${text(X, 440, `Course topics: ${c.skills}`, 18, { w: 500, m: 704 })}
 ${text(X, 502, 'Date of issue', 16, { c: MUTE })}${text(X, 529, c.date, 22, { w: 550 })}
 ${text(X + 230, 502, 'Certificate ID', 16, { c: MUTE })}${text(X + 230, 529, c.code, 22, { w: 550, f: MONO })}
 ${text(X, 567, `github.com/${c.login}`, 18, { w: 500, m: 580 })}
