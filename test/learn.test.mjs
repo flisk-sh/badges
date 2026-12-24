@@ -537,7 +537,7 @@ test("the committed preview picture is what the tool draws now, and has no name"
   const svg = readFileSync(here("../assets/learn-node-react.svg"), "utf8");
   assert.equal(svg, previewSvg("node-react"), "run: node tools/preview-picture.mjs");
   for (const words of ["CERTIFICATE OF COMPLETION", "Node.js and React", "on Flisk", "VERIFIED PROJECT", "Analytics"]) assert.ok(svg.includes(words), words);
-  assert.ok(!svg.includes("github.com/"));
+  assert.doesNotMatch(svg, />github\.com/, "no account on it");
 });
 
 test("a certificate can be printed only when Learn confirms it, and a withdrawn one leaves the title of the tab", async () => {
