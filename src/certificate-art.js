@@ -61,7 +61,7 @@ export function emblem(cx, cy, s, { lines, ribbon }, id = 'e') {
 ${bolt(-18, -134, 2, GOLD2)}
 ${text(0, -58, 'FLISK LEARN', 17, { a: 'middle', w: 600, c: GOLD2, ls: 4 })}
 ${lines.map((l, i) => text(0, -4 + i * 46, l, 45, { a: 'middle', w: 650, c: '#fff', ls: -0.8 })).join('')}
-<path d="M-196 74H196L180 98L196 122H-196L-180 98Z" fill="#8a6620"/><path d="M-176 70H176V118H-176Z" fill="url(#${id}g)"/>
+<path d="M-196 74H196L186 98L196 122H-196L-186 98Z" fill="#8a6620"/><path d="M-176 70H176V118H-176Z" fill="url(#${id}g)"/>
 ${text(0, 101, ribbon, 19, { a: 'middle', w: 700, c: DEEP, ls: 3 })}
 </g>`;
 }
@@ -81,14 +81,14 @@ export function qr(modules, x, y, size) {
 /** A4, landscape, in 1/10 mm, so 2970 x 2100. */
 export function sheet(c) {
   const X = 1070, name = c.name || c.login, ns = fit(name, 1690, 168);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2970 2100" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}`)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2970 2100" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}, github.com/${c.login}`)}">
 <rect width="2970" height="2100" fill="${PAPER}"/>
 <clipPath id="sb"><path d="M0 0H860V2100H0Z"/></clipPath>
 <rect width="860" height="2100" fill="${DEEP}"/><g clip-path="url(#sb)">${rosette(430, 800, 620, 150, 18, 18, `stroke="${MINT}" stroke-opacity=".13" stroke-width="2"`)}${rosette(430, 800, 980, 120, 26, 12, `stroke="${GOLD}" stroke-opacity=".14" stroke-width="2"`)}</g>
 <rect x="860" width="12" height="2100" fill="${GOLD}"/>
 ${emblem(430, 800, 1.62, c.badge, 's')}
 ${text(430, 1690, 'PROJECT CHECKED LIVE BY', 30, { a: 'middle', w: 600, c: MINT, ls: 6 })}${text(430, 1744, 'learn.flisk.si', 42, { a: 'middle', w: 500, c: '#fff' })}
-<clipPath id="sp"><path d="M872 0H2970V2100H872Z"/></clipPath><g opacity=".5" clip-path="url(#sp)">${rosette(2970, 0, 330, 60, 14, 9, `stroke="${GREEN}" stroke-opacity=".28" stroke-width="1.6"`)}</g>
+<clipPath id="sp"><path d="M872 0H2970V2100H872Z"/></clipPath><g clip-path="url(#sp)">${rosette(2970, 0, 330, 60, 14, 9, `stroke="${GREEN}" stroke-opacity=".14" stroke-width="1.6"`)}</g>
 ${bolt(X, 176, 3.1, GREEN)}${text(X + 78, 236, 'Flisk Learn', 62, { w: 650, ls: -1 })}
 ${text(X, 482, 'CERTIFICATE OF COMPLETION', 42, { w: 600, c: GREEN, ls: 9 })}
 ${text(X, 606, 'This certificate is awarded to', 46, { c: MUTE })}
@@ -109,7 +109,7 @@ ${text(X, 1942, 'Checked automatically on the live app. The work was not supervi
 /** LinkedIn's shape, 1200 x 627. */
 export function post(c) {
   const X = 432, name = c.name || c.login, ns = fit(name, 704, 70);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}`)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}, github.com/${c.login}`)}">
 <rect width="1200" height="627" fill="${PAPER}"/><clipPath id="pb"><path d="M0 0H372V627H0Z"/></clipPath><rect width="372" height="627" fill="${DEEP}"/>
 <g clip-path="url(#pb)">${rosette(186, 300, 265, 60, 18, 16, `stroke="${MINT}" stroke-opacity=".14" stroke-width="1"`, 2)}${rosette(186, 300, 420, 50, 26, 10, `stroke="${GOLD}" stroke-opacity=".15" stroke-width="1"`, 2)}</g>
 <rect x="372" width="5" height="627" fill="${GOLD}"/>${emblem(186, 312, 0.72, c.badge, 'p')}

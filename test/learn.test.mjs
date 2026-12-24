@@ -483,6 +483,7 @@ test("a name on a certificate follows the rules of Learn", () => {
   for (const name of [
     undefined, null, 5, {}, "", "A", "a".repeat(61), " Ada", "Ada ", "Ada  Example", "Ada\tExample", "Ada\nExample", "Ada\u00a0Example", "José".normalize("NFD"),
     "Ada 2", "evil.example/x", "a@b", "<b>Ada</b>", 'Ada "A"', "Ada & Bob", "Ada, CEO", "Ada 🎉", "Ada\u202eelpmaxE", "Ada\u200bExample", "Ada\u0000", "\u3164\u3164", "..", "- -", "\u0301Ada", `Z${"\u0335".repeat(5)}algo`,
+    `Z${"\u0300\u0301\u0302\u0303\u0489".repeat(9)}`, `Z${"\u0300\u0301\u0302\u0303\u0903".repeat(9)}`, "A\u0302\u0303\u0302\u0302da".normalize("NFC"), "evil.com", "Ada www.evil.com", "x.co", "J.Smith",
   ]) {
     assert.equal(goodName(name), false, JSON.stringify(name));
   }

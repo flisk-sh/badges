@@ -33,11 +33,12 @@ const HOST = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]\.app\.flisk\.si$/; // only an add
 
 // The name a person typed for the certificate. Learn checks it with the same rules before it saves it (web/certificate-name.js there):
 // Unicode NFC, 2 to 60 characters, letters and marks of any script, single spaces, and . ' ’ - . It has a letter, no letter that nobody
-// can see (such as U+3164), and no pile of marks that would run over the lines above and below.
+// can see (such as U+3164), no web address such as evil.com, and no pile of marks that would run over the lines above and below.
 export function goodName(name) {
   if (typeof name !== "string" || name.length > 240 || name !== name.normalize("NFC")) return false;
   const length = [...name].length;
-  return length >= 2 && length <= 60 && /^[\p{L}\p{M}.'’-]+(?: [\p{L}\p{M}.'’-]+)*$/u.test(name) && /\p{L}/u.test(name) && !/\p{Default_Ignorable_Code_Point}|^\p{M}|\p{Mn}{5}/u.test(name);
+  if (/[\u0300-\u036f\u0483-\u0489\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]{4}/.test(name.normalize("NFD"))) return false;
+  return length >= 2 && length <= 60 && /^[\p{L}\p{M}.'’-]+(?: [\p{L}\p{M}.'’-]+)*$/u.test(name) && /\p{L}/u.test(name) && !/\p{Default_Ignorable_Code_Point}|^\p{M}|\.\p{L}\p{M}*\p{L}|(?:[\p{Mn}\p{Me}]\p{Mc}*){5}/u.test(name);
 }
 
 export const isCertificate = (kind) => Boolean(KINDS[kind]?.course);

@@ -9,7 +9,7 @@
 <path transform="translate(-18 -134) scale(2)" fill="#f0d692" d="M11 0 0 14h7l-2 10L18 9h-8z"/>
 <text x="0" y="-58" font-size="17" font-weight="600" fill="#f0d692" text-anchor="middle" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif" letter-spacing="4">FLISK LEARN</text>
 <text x="0" y="-4" font-size="45" font-weight="650" fill="#fff" text-anchor="middle" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif" letter-spacing="-0.8">Node.js</text><text x="0" y="42" font-size="45" font-weight="650" fill="#fff" text-anchor="middle" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif" letter-spacing="-0.8">and React</text>
-<path d="M-196 74H196L180 98L196 122H-196L-180 98Z" fill="#8a6620"/><path d="M-176 70H176V118H-176Z" fill="url(#pg)"/>
+<path d="M-196 74H196L186 98L196 122H-196L-186 98Z" fill="#8a6620"/><path d="M-176 70H176V118H-176Z" fill="url(#pg)"/>
 <text x="0" y="101" font-size="19" font-weight="700" fill="#05261a" text-anchor="middle" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif" letter-spacing="3">VERIFIED PROJECT</text>
 </g>
 <path transform="translate(432 56) scale(1.25)" fill="#0f7a43" d="M11 0 0 14h7l-2 10L18 9h-8z"/><text x="464" y="80" font-size="26" font-weight="650" fill="#0b1f16" text-anchor="start" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif">Flisk Learn</text>
