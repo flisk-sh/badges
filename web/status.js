@@ -31,6 +31,7 @@
     if (result.state === "expired") return "Expired on " + longDay(result.validUntil);
     if (result.state === "withdrawn") return "Withdrawn. This " + (endless ? "certificate" : "badge") + " is private, was taken down, or never existed.";
     if (result.state === "checking") return "Checking with Flisk Learn\u2026";
+    if (endless) return "Could not check right now. This page shows only what was known when it was built (" + builtAt + ")."; // the certificate is above these words
     return "Could not check right now. The details below are only what was known when this page was built (" + builtAt + ").";
   }
 

@@ -399,6 +399,10 @@ test("a certificate page has the name, the facts, the limits and the way to the 
   assert.match(page, /<a class="btn fill" href="https:\/\/learn\.flisk\.si\/courses\/node-react">Build yours, free<\/a>/);
   assert.match(page, /Nobody watched it being built, and help from AI was allowed\./);
   assert.match(page, /It does not show who wrote each line\./);
+  // Only what was checked: Learn sees an answer, not the app's settings, and it does not read the code.
+  assert.match(page, /The app answers with a code that Flisk Learn made for this GitHub account only\./);
+  assert.match(page, /Learn did not compare the app with the repository\./);
+  assert.doesNotMatch(page, /own settings hold/);
   assert.match(page, /<code>N0DEREACT001<\/code>/);
   assert.match(page, /data-badge="node-react" [^>]*data-endless="yes"/);
   assert.ok(!/passed the exam|Expiry date|Valid until|noindex/.test(page));
@@ -430,6 +434,7 @@ test("every kind has a 1200 x 627 PNG preview without a name, under 5 MB", () =>
 });
 
 test("the script confirms a certificate only for a clear answer, and never without data-endless", () => {
+  assert.match(status.words({ state: "unknown" }, UPDATED, true), /^Could not check right now\. This page shows only what was known/);
   const body = { status: "valid", badge: "node-react", passed: "2026-12-23T09:30:00Z" };
   const state = (code, b, endless = true) => status.classify(code, b, "node-react", NOW, endless).state;
   assert.equal(state(200, body), "valid");

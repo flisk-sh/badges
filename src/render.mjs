@@ -591,11 +591,11 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
   const repo = `${github}/${esc(badge.repo)}`;
   const size = badge.login.length <= 14 ? "n1" : badge.login.length <= 24 ? "n2" : "n3";
   const proof = [
-    "The public repository has React and a start script.",
+    "The public repository lists React and has a start script.",
     `The app was online at ${esc(badge.host)}.`,
-    "The app's own settings hold a code that Flisk Learn made for this GitHub account.",
+    "The app answers with a code that Flisk Learn made for this GitHub account only.",
     "The API gives its list to everyone, and refuses a change without the password.",
-    "The page has analytics, set up for its own address.",
+    "The page has the Flisk Analytics tag, set for its own address.",
   ];
   const body = `
 <div class="label">Flisk Learn certificate · <a href="${SITE}/">badges.flisk.si</a></div>
@@ -631,7 +631,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
   <div class="box">
     <p><strong>What this shows, and what it does not</strong></p>
     <p>This GitHub account controls a working app with these parts. Nobody watched it being built, and help from AI was allowed.</p>
-    <p>It does not show who wrote each line. The code is public: read it, and ask about it.</p>
+    <p>It does not show who wrote each line. Learn did not compare the app with the repository. The code is public: read it, and ask about it.</p>
   </div>
   <p class="label">Issued by Flisk, an open-source GitHub organization. Version ${esc(badge.version)} of the check. No end date.</p>
   ${owner ? `<p><a href="${SITE}/${esc(slug(owner))}/">Flisk contributor page of ${esc(owner.login)}</a></p>` : ""}
