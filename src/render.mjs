@@ -2,7 +2,9 @@
 // embeddable SVGs per person, plus a leaderboard. No client-side script, no web fonts in SVGs.
 
 import { beltFor, nextTier, rankName, tierFor, TIERS } from "./levels.mjs";
-import { isCertificate, KINDS, LEARN_ORIGIN, longDay } from "./learn.mjs";
+import { sheet } from "./certificate-art.js";
+import { isCertificate, issueDay, KINDS, LEARN_ORIGIN, longDay } from "./learn.mjs";
+import { qrModules } from "./qr.js";
 
 export const SITE = "https://badges.flisk.si";
 export const DISCORD = "https://discord.gg/qMu5Xn8Kaq";
@@ -555,41 +557,80 @@ export function learnPage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = 
 // ---- certificates for a finished project (ADR 0022 in flisk-sh/learn) ----
 
 const CERT_CSS = `
-main{max-width:960px}
-.cert{background:#fffdf8;color:#04120a;border:1px solid #cfcabd;border-top:8px solid #137a3a;padding:clamp(22px,5vw,52px);margin:16px 0 20px}
-.cert header{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:clamp(15px,2.4vw,20px);color:#46544b}
-.cert header b{display:flex;align-items:center;gap:10px;font-weight:600;color:#04120a}
-.cert header svg{width:.95em;height:1.27em;flex:none}
-.cert h1{margin:clamp(32px,7vw,72px) 0 8px;line-height:1.05;overflow-wrap:anywhere;word-break:normal}
-.cert h1 a{color:inherit;text-decoration:none}.cert h1 a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.12em}
-.cert .n1{font-size:clamp(40px,9.5vw,84px)}.cert .n2{font-size:clamp(30px,6.4vw,56px)}.cert .n3{font-size:clamp(24px,4.6vw,38px)}
-.cert .did{margin:0;font-size:clamp(16px,2.8vw,23px);line-height:1.4;color:#46544b}
-.cert .what{margin:clamp(20px,4vw,36px) 0 clamp(24px,5vw,44px);font-size:clamp(23px,4.8vw,40px);line-height:1.15;font-weight:600;letter-spacing:-.016em;color:#137a3a}
-.cert dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.1fr);gap:20px 28px;border-top:1px solid #cfcabd;padding-top:20px}
-.cert dt{color:#46544b;font-size:14px}.cert dd{margin:2px 0 0;font-size:17px;font-weight:500}.cert dd a{color:inherit}.cert dd code{background:none;padding:0;font-size:16px}
-.live{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:0 0 28px}.live #status{flex:1 1 260px}
-.live .btn{padding:10px 16px;font-size:14px}
-body[data-state=unknown] .cert{filter:grayscale(1)}
-.lead{font-size:17px;margin:0 0 16px;max-width:640px;text-wrap:balance}
-p.label{font-size:13px;letter-spacing:0;text-transform:none}
-.proof{list-style:none;padding:0;margin:0;max-width:720px}.proof li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;margin:0;padding:11px 0;border-top:1px solid var(--hair);font-size:16px;overflow-wrap:anywhere}
+main{max-width:1152px;padding-top:32px}
+.sheet{position:relative;margin:14px 0 0}
+.sheet>svg,.pass{display:block;box-shadow:0 0 0 1px var(--hair),0 18px 50px -18px rgba(4,18,10,.45)}
+.sheet>svg{width:100%;height:auto}
+/* Over the words "Verified project" on the emblem, and clear of the name and the title. */
+.stamp{display:none;position:absolute;left:0;right:0;top:41%;height:9%;margin:0;align-items:center;justify-content:center;background:#fff4d6;color:#6b4500;border:solid #c98a00;border-width:3px 0;font-size:clamp(22px,3.4vw,42px);font-weight:650;line-height:1}
+body[data-state=unknown] .stamp,body[data-state=expired] .stamp{display:flex}
+body[data-state=unknown] :is(.sheet>svg,.pass),body[data-state=expired] :is(.sheet>svg,.pass){filter:grayscale(1);opacity:.45}
+.pass{display:none;background:#fff;color:#0b1f16}
+.pass svg{display:block;width:100%;height:auto}
+.pass>div{border-top:5px solid #c9a14a;padding:26px 22px 24px;overflow-wrap:anywhere}
+.pass dl>div:last-child{flex-basis:100%}
+.pass p{margin:0;color:#4c5f55;font-size:15px;line-height:1.45}
+.pass .kind{color:#0f7a43;font-size:13px;font-weight:600;letter-spacing:.16em;overflow-wrap:normal}
+.pass .who{margin:12px 0 14px;padding-bottom:14px;border-bottom:2px solid #c9a14a;color:#0b1f16;font-size:38px;font-weight:550;letter-spacing:-.02em;line-height:1.1}
+.pass .who.long{font-size:29px}
+.pass .what{margin:6px 0 10px;color:#05261a;font-size:27px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
+.pass .skills{color:#0b1f16;font-weight:500}
+.pass dl{display:flex;flex-wrap:wrap;gap:0 24px;margin:20px 0 0;padding-top:16px;border-top:1px solid #d9d4c5}
+.pass dt{color:#4c5f55}.pass dd{margin:0 0 10px;font-size:17px;font-weight:550}
+.pass .fine{font-size:13px}
+.live{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:22px 0 32px}.live #status{flex:1 1 300px}
+.live .pill{padding:9px 18px;font-size:18px}.live .pill[data-state=withdrawn]{border-radius:12px}
+.live .btn{padding:12px 18px;font-size:15px}
+.cert-id{font-family:"JetBrains Mono",${MONO};background:none;padding:0}
+.means{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 56px;padding:32px 0 36px}
+.means h1{font-size:clamp(30px,4.6vw,46px);line-height:1.08;overflow-wrap:anywhere;word-break:normal;text-wrap:balance}
+.means>div>p{font-size:17px}
+.means dl{display:block}.means dd{margin:0 0 14px;font-size:16px;font-weight:500}.means dd small{display:block;color:var(--faint);font-size:13px;font-weight:400}
+.big{font-size:clamp(24px,4.4vw,34px);font-weight:450;letter-spacing:-.016em;text-transform:none;line-height:1.15}
+.work{padding:30px 0 36px}.work .lead{font-size:17px;max-width:680px;margin:0}.work h3{margin:28px 0 4px;font-size:17px;font-weight:600}
+p.label{font-size:13px;letter-spacing:0;text-transform:none;max-width:760px}
+.proof{list-style:none;padding:0;margin:0;max-width:760px}.proof li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;margin:0;padding:11px 0;border-top:1px solid var(--hair);font-size:16px;overflow-wrap:anywhere}
 .proof li:first-child{border-top:0}.proof svg{width:20px;height:20px;margin-top:3px;color:var(--acc-text)}
-.start{background:var(--bg2);border:0;border-top:2px solid var(--rule);padding:clamp(20px,4vw,32px);margin-bottom:28px}.start h2{font-size:clamp(24px,4.4vw,34px);font-weight:450;letter-spacing:-.016em;text-transform:none;line-height:1.15}
+.start{background:var(--bg2);border:0;border-top:2px solid var(--rule);padding:clamp(20px,4vw,32px);margin-bottom:28px}
 .start p{font-size:16px;max-width:600px}.start .btns{margin-bottom:0}
-@media (max-width:640px){.cert dl{grid-template-columns:minmax(0,1fr);gap:14px}.live .btn{width:100%}}
+@media (max-width:820px){.means{grid-template-columns:minmax(0,1fr)}}
+@media screen and (max-width:720px){
+main{padding-top:20px}
+.pass{display:block}
+/* Not display:none, because the picture on the phone form is a part of this same drawing, and a colour in a part that is not displayed can get lost. */
+.sheet>svg{position:absolute;width:1px;height:1px;opacity:0!important;box-shadow:none;pointer-events:none}
+.stamp{top:0;height:54px;margin-top:51%;font-size:27px}
+.live .btn{width:100%}.live #status{flex-basis:100%}
+}
+@page{size:A4 landscape;margin:0}
+@media print{
+body{background:#fff;color:#04120a}
+body:not([data-state=valid]) main{padding:12mm}body:not([data-state=valid]) .sheet{width:200mm}body:not([data-state=valid]) section{break-inside:avoid;padding-top:10mm}
+body[data-state=valid]>:not(main),body[data-state=valid] main>:not(.sheet){display:none!important}
+body[data-state=valid] main{max-width:none;margin:0;padding:0}
+body[data-state=valid] .sheet{margin:0}
+/* A little lower than the paper, so that rounding never makes a second page. */
+body[data-state=valid] .sheet>svg{width:297mm;height:209.9mm;box-shadow:none}
+.sheet>svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.btn,.start{display:none}
+}
 `;
-const BOLT = '<svg viewBox="0 0 18 24" aria-hidden="true"><path fill="#137a3a" d="M11 0 0 14h7l-2 10L18 9h-8z"/></svg>';
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // The public page of one certificate. The same address, status check and rules as a badge; another look, and another claim.
+// In this order: the certificate, whether Learn confirms it, what it means, the work itself, and the way to the course.
 export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = null, noindex = false }) {
   const kind = KINDS[badge.badge];
   const path = `/learn/${badge.code}/`;
   const checked = longDay(badge.passed);
+  const issued = issueDay(badge.passed);
   const login = esc(badge.login);
+  const shown = badge.name ?? badge.login;
+  const name = `<bdi>${esc(shown)}</bdi>`;
   const github = `https://github.com/${login}`;
   const repo = `${github}/${esc(badge.repo)}`;
-  const size = badge.login.length <= 14 ? "n1" : badge.login.length <= 24 ? "n2" : "n3";
+  const url = `${SITE}${path}`;
+  const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem });
   const proof = [
     "The public repository lists React and has a start script.",
     `The app was online at ${esc(badge.host)}.`,
@@ -597,55 +638,80 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
     "The API gives its list to everyone, and refuses a change without the password.",
     "The page has the Flisk Analytics tag, set for its own address.",
   ];
+  const wrote = "Written by the holder of the GitHub account. Flisk did not check the name.";
   const body = `
 <div class="label">Flisk Learn certificate · <a href="${SITE}/">badges.flisk.si</a></div>
-<article class="cert" data-private>
-  <header><b>${BOLT}Flisk Learn</b><span>Certificate</span></header>
-  <h1 class="${size}"><a href="${github}">${login}</a></h1>
-  <p class="did">deployed a working app: an API, a React page, a password, analytics</p>
-  <p class="what">${esc(kind.title)}</p>
-  <dl>
-    <div><dt>Checked on</dt><dd>${esc(checked)}</dd></div>
-    <div><dt>Repository</dt><dd><a href="${repo}">${login}/${esc(badge.repo)}</a></dd></div>
-    <div><dt>Certificate code</dt><dd><code>${esc(badge.code)}</code></dd></div>
-  </dl>
-</article>
+<div class="sheet" data-private>
+  ${drawing.replace("<svg ", '<svg id="sheet" ')}
+  <div class="pass">
+    <svg viewBox="0 424 872 752" aria-hidden="true"><use href="#sheet" width="2970" height="2100"/></svg>
+    <div>
+      <p class="kind">CERTIFICATE OF COMPLETION</p>
+      <p class="who${[...shown].length > 18 ? " long" : ""}">${name}</p>
+      <p>completed the course project, a full-stack web application that runs online, and earned the certificate</p>
+      <p class="what">${esc(kind.title)}</p>
+      <p class="skills">${esc(kind.skills)}</p>
+      <dl>
+        <div><dt>Date of issue</dt><dd>${esc(issued)}</dd></div>
+        <div><dt>Certificate ID</dt><dd class="cert-id">${esc(badge.code)}</dd></div>
+        <div><dt>GitHub account</dt><dd>github.com/${login}</dd></div>
+      </dl>
+      <p class="fine">Checked automatically on the live app. The work was not supervised.</p>
+    </div>
+  </div>
+  <p class="stamp" aria-hidden="true">Not confirmed</p>
+</div>
 <div class="live">
   <div id="status" data-api="${esc(learnOrigin)}" data-code="${esc(badge.code)}" data-badge="${esc(badge.badge)}" data-built="${esc(updated)}" data-endless="yes">
     <span class="pill" data-state="valid" role="status">${esc(buildWords(badge, updated))}</span>
     <span class="note">as of ${esc(updated)}</span>
   </div>
   <button class="btn" id="recheck" type="button" hidden>Check again</button>
+  <button class="btn fill" id="print" type="button" hidden>Print or save as PDF</button>
 </div>
-<section data-private>
-  <h2>What Flisk Learn checked</h2>
-  <p class="lead">Learn opened the repository and the live app itself on ${esc(checked)}, and saw all of this:</p>
-  <ul class="proof">
-    ${proof.map((text) => `<li>${TICK}<span>${text}</span></li>`).join("\n    ")}
-  </ul>
+<section class="means" data-private>
+  <div>
+    <h1>${name} deployed a Node.js and React app</h1>
+    <p>Flisk Learn opened the repository and the live app itself on ${esc(checked)}, and found the parts that the course asks for. The check is automatic.</p>
+    <div class="box">
+      <p><strong>What this shows, and what it does not</strong></p>
+      <p>This GitHub account controls a working app with these parts. Nobody watched it being built, and help from AI was allowed.</p>
+      <p>It does not show who wrote each line. Learn did not compare the app with the repository. The code is public: read it, and ask about it.</p>
+    </div>
+  </div>
+  <dl>
+    ${badge.name ? `<dt>Name</dt><dd>${name}<small>${wrote}</small></dd>` : ""}
+    <dt>GitHub account</dt><dd><a href="${github}">${login}</a></dd>
+    <dt>Date of issue</dt><dd>${esc(issued)}<small>No end date.</small></dd>
+    <dt>Certificate ID</dt><dd><code class="cert-id">${esc(badge.code)}</code></dd>
+    <dt>The course teaches</dt><dd>${esc(kind.skills)}</dd>
+    <dt>Issued by</dt><dd>Flisk, an open-source GitHub organization<small>Version ${esc(badge.version)} of the check.</small></dd>
+  </dl>
+</section>
+<section class="work" data-private>
+  <h2 class="big">See the work itself</h2>
+  <p class="lead">Repository <a href="${repo}">${login}/${esc(badge.repo)}</a>, app at <a href="https://${esc(badge.host)}/">${esc(badge.host)}</a>.</p>
   <div class="btns">
     <a class="btn fill" href="${repo}">See the code</a>
     <a class="btn" href="https://${esc(badge.host)}/">Open the app</a>
   </div>
   <p class="label">The app sleeps when nobody uses it. Waking it can take a few minutes, and its owner may have changed or stopped it since.</p>
-  <div class="box">
-    <p><strong>What this shows, and what it does not</strong></p>
-    <p>This GitHub account controls a working app with these parts. Nobody watched it being built, and help from AI was allowed.</p>
-    <p>It does not show who wrote each line. Learn did not compare the app with the repository. The code is public: read it, and ask about it.</p>
-  </div>
-  <p class="label">Issued by Flisk, an open-source GitHub organization. Version ${esc(badge.version)} of the check. No end date.</p>
+  <h3>What Flisk Learn checked on ${esc(checked)}</h3>
+  <ul class="proof">
+    ${proof.map((text) => `<li>${TICK}<span>${text}</span></li>`).join("\n    ")}
+  </ul>
   ${owner ? `<p><a href="${SITE}/${esc(slug(owner))}/">Flisk contributor page of ${esc(owner.login)}</a></p>` : ""}
 </section>
 <section class="start">
-  <h2>Make one like this</h2>
+  <h2 class="big">Make one like this</h2>
   <p>The course goes from an empty project to a live app: Node.js, React, deploy and analytics. You make every part yourself and keep it. Sign in with GitHub to start.</p>
   <div class="btns"><a class="btn fill" href="${esc(kind.course)}">Build yours, free</a></div>
 </section>
 ${statusNote(updated)}
 <footer>${PRIVACY} <a href="https://github.com/flisk-sh/badges/blob/main/PRIVACY.md">Privacy</a>. <a href="https://github.com/flisk-sh/badges">Source</a>.</footer>`;
   return page({
-    title: `${badge.login} deployed a Node.js and React app`,
-    description: `${kind.title}. Flisk Learn opened the live app and checked it on ${checked}. Not supervised.`,
+    title: `${shown} deployed a Node.js and React app`,
+    description: `${kind.title}. Flisk Learn opened the live app and checked it on ${checked}. Not supervised.${badge.name ? ` GitHub account: ${badge.login}, whose holder wrote the name.` : ""}`,
     path,
     body,
     head: shareHead({ path, image: kind.image, alt: `Certificate: ${kind.title}. ${kind.summary}.`, noindex }),

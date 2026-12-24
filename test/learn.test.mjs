@@ -4,11 +4,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { aggregate, attachSeats } from "../src/collect.mjs";
-import { KINDS, LearnListError, parseList, readList } from "../src/learn.mjs";
+import { sheet } from "../src/certificate-art.js";
+import { goodName, KINDS, LearnListError, parseList, readList } from "../src/learn.mjs";
+import { qrModules } from "../src/qr.js";
 import { certificatePage, learnPage, renderSite } from "../src/render.mjs";
 import { answer, serve } from "../tools/learn-stand-in.mjs";
+import { previewSvg } from "../tools/preview-picture.mjs";
+import { sync } from "../tools/sync-certificate-art.mjs";
 
 const here = (file) => fileURLToPath(new URL(file, import.meta.url));
 const read = (file) => JSON.parse(readFileSync(here(file), "utf8"));
@@ -31,7 +35,7 @@ const one = (patch) => ({ badges: [{ ...good, ...patch }] });
 test("a good list is read and extra fields such as a score are dropped", () => {
   assert.equal(badges.length, 7);
   assert.deepEqual(Object.keys(badges[4]).sort(), ["badge", "code", "id", "login", "passed", "validUntil", "version"]);
-  assert.ok(!JSON.stringify(site).includes("97"), "no score anywhere");
+  assert.ok(!JSON.stringify(site).includes("970213"), "no score anywhere") // a number that the drawing of the certificate cannot have;
 });
 
 test("an empty list is normal and builds", () => {
@@ -393,7 +397,8 @@ test("a certificate page has the name, the facts, the limits and the way to the 
   assert.match(page, /<meta property="og:title" content="ada-renamed deployed a Node\.js and React app">/);
   assert.match(page, /<meta property="og:description" content="Node\.js and React on Flisk\. Flisk Learn opened the live app and checked it on 23 Dec 2026\. Not supervised\.">/);
   assert.match(page, /<meta property="og:image" content="https:\/\/badges\.flisk\.si\/learn\/node-react\.png">/);
-  assert.match(page, /<h1 class="n1"><a href="https:\/\/github\.com\/ada-renamed">ada-renamed<\/a><\/h1>/);
+  assert.match(page, /<h1><bdi>ada-renamed<\/bdi> deployed a Node\.js and React app<\/h1>/);
+  assert.match(page, /<dt>GitHub account<\/dt><dd><a href="https:\/\/github\.com\/ada-renamed">ada-renamed<\/a><\/dd>/);
   assert.match(page, /<a class="btn fill" href="https:\/\/github\.com\/ada-renamed\/job-tracker">See the code<\/a>/);
   assert.match(page, /<a class="btn" href="https:\/\/job-tracker-ada-renamed\.app\.flisk\.si\/">Open the app<\/a>/);
   assert.match(page, /<a class="btn fill" href="https:\/\/learn\.flisk\.si\/courses\/node-react">Build yours, free<\/a>/);
@@ -403,7 +408,7 @@ test("a certificate page has the name, the facts, the limits and the way to the 
   assert.match(page, /The app answers with a code that Flisk Learn made for this GitHub account only\./);
   assert.match(page, /Learn did not compare the app with the repository\./);
   assert.doesNotMatch(page, /own settings hold/);
-  assert.match(page, /<code>N0DEREACT001<\/code>/);
+  assert.match(page, /<code class="cert-id">N0DEREACT001<\/code>/);
   assert.match(page, /data-badge="node-react" [^>]*data-endless="yes"/);
   assert.ok(!/passed the exam|Expiry date|Valid until|noindex/.test(page));
   assert.ok(!JSON.stringify(site).includes('"score"'));
@@ -411,7 +416,9 @@ test("a certificate page has the name, the facts, the limits and the way to the 
 });
 
 test("a long GitHub name gets a smaller size, and a contributor page lists the certificate", () => {
-  assert.match(site["learn/N0DEREACT002/index.html"], /<h1 class="n3">/);
+  const nameSize = (login) => Number(/font-size="([\d.]+)"[^>]*>([^<]+)<\/text>\s*<rect x="1070" y="852"/.exec(certificatePage({ ...cert, login }, { updated: UPDATED }))[1]);
+  assert.equal(nameSize("ada"), 168);
+  assert.ok(nameSize("a-very-long-github-name-that-fills-it-x") < 90);
   const person = site["ada-renamed-101/index.html"];
   assert.match(person, /learn\/N0DEREACT001\/">Node\.js and React on Flisk<\/a>/);
   assert.match(person, /Valid, no end date/);
@@ -419,8 +426,11 @@ test("a long GitHub name gets a smaller size, and a contributor page lists the c
 
 test("everything from a certificate is escaped", () => {
   const bad = 'x"><img src=x onerror=1>';
-  const page = certificatePage({ ...cert, login: bad, repo: bad, host: bad, version: bad }, { updated: UPDATED });
+  // A name like this never gets past parseList; the page must hold on its own too.
+  const page = certificatePage({ ...cert, login: bad, repo: bad, host: bad, version: bad, name: bad }, { updated: UPDATED });
   assert.ok(!page.includes("<img src=x"));
+  assert.match(page, /<title>x&quot;&gt;&lt;img src=x onerror=1&gt; deployed/);
+  assert.match(page, /<meta property="og:title" content="x&quot;&gt;&lt;img src=x onerror=1&gt; deployed/);
 });
 
 test("every kind has a 1200 x 627 PNG preview without a name, under 5 MB", () => {
@@ -462,8 +472,115 @@ for (const [name, answered, state, text] of [
   });
 }
 
+// ---- the name on a certificate, and its drawing ----
+
+const NAMED = "Олександра Христофоренко-Кучеренко";
+
+test("a name on a certificate follows the rules of Learn", () => {
+  for (const name of ["Ada Example", "Jo", "O'Brien", "D’Arcy St. John-Smith", NAMED, "José".normalize("NFC"), "李小龙", "محمد علي", "प्रिया शर्मा", "a".repeat(60)]) {
+    assert.equal(goodName(name), true, name);
+  }
+  for (const name of [
+    undefined, null, 5, {}, "", "A", "a".repeat(61), " Ada", "Ada ", "Ada  Example", "Ada\tExample", "Ada\nExample", "Ada\u00a0Example", "José".normalize("NFD"),
+    "Ada 2", "evil.example/x", "a@b", "<b>Ada</b>", 'Ada "A"', "Ada & Bob", "Ada, CEO", "Ada 🎉", "Ada\u202eelpmaxE", "Ada\u200bExample", "Ada\u0000", "\u3164\u3164", "..", "- -", "\u0301Ada", `Z${"\u0335".repeat(5)}algo`,
+  ]) {
+    assert.equal(goodName(name), false, JSON.stringify(name));
+  }
+});
+
+test("a certificate with a bad name is shown with the login, the build goes on and says which one", (t) => {
+  const lines = [];
+  const { badges: [row] } = parseList(withCert({ name: "<b>Ada</b>" }), { warn: (line) => lines.push(line) });
+  assert.ok(!("name" in row));
+  assert.deepEqual(lines, ["certificates[0].name (N0DEREACT001) breaks the rules for a name, so the page shows the GitHub login."]);
+  assert.equal(parseList(withCert({ name: "Ada Example" }), { warn: assert.fail }).badges[0].name, "Ada Example");
+  for (const name of [undefined, null]) assert.ok(!("name" in parseList(withCert({ name }), { warn: assert.fail }).badges[0]));
+
+  const dir = scratch(t);
+  writeFileSync(join(dir, "list.json"), JSON.stringify(withCert({ name: "Ada 🎉" })));
+  const result = build([...FIX, "--learn-fixture", join(dir, "list.json"), "--out", "out"], dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /N0DEREACT001\) breaks the rules for a name/);
+  const page = readFileSync(join(dir, "out/learn/N0DEREACT001/index.html"), "utf8");
+  assert.match(page, /<title>ada-renamed deployed/);
+  assert.ok(!page.includes("🎉"));
+});
+
+test("a page with a name shows it everywhere, with the GitHub account, and says who wrote it", () => {
+  const page = site["learn/N0DEREACT002/index.html"];
+  assert.ok(page.includes(`<title>${NAMED} deployed a Node.js and React app</title>`));
+  assert.ok(page.includes(`<meta property="og:title" content="${NAMED} deployed a Node.js and React app">`));
+  assert.match(page, /og:description" content="[^"]*Not supervised\. GitHub account: a-very-long-github-name-that-fills-it-x, whose holder wrote the name\."/);
+  assert.ok(page.includes(`<dt>Name</dt><dd><bdi>${NAMED}</bdi><small>Written by the holder of the GitHub account. Flisk did not check the name.</small></dd>`));
+  assert.ok(page.includes(">github.com/a-very-long-github-name-that-fills-it-x</text>"), "on the certificate itself");
+  const without = site["learn/N0DEREACT001/index.html"];
+  assert.ok(!/<dt>Name<\/dt>|wrote the name/.test(without));
+});
+
+test("the page has the drawing of the certificate, in the order a hiring manager reads", () => {
+  const page = site["learn/N0DEREACT001/index.html"];
+  const url = "https://badges.flisk.si/learn/N0DEREACT001/";
+  const { title, skills, emblem } = KINDS["node-react"];
+  const drawing = sheet({ login: "ada-renamed", title, skills, date: "December 23, 2026", code: "N0DEREACT001", url, qr: qrModules(url), badge: emblem });
+  assert.ok(page.includes(drawing.slice("<svg ".length)), "the same drawing as in Learn");
+  const order = ['<svg id="sheet"', 'id="status"', "What this shows, and what it does not", "See the code", "What Flisk Learn checked", "Build yours, free"].map((words) => page.indexOf(words));
+  assert.ok(order.every((at) => at > 0), String(order));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  assert.match(page, /@page\{size:A4 landscape;margin:0\}/);
+  assert.match(page, /id="print" type="button" hidden>Print or save as PDF</);
+  const ids = [...page.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+  assert.equal(new Set(ids).size, ids.length, "no id twice");
+});
+
+test("the committed preview picture is what the tool draws now, and has no name", () => {
+  const svg = readFileSync(here("../assets/learn-node-react.svg"), "utf8");
+  assert.equal(svg, previewSvg("node-react"), "run: node tools/preview-picture.mjs");
+  for (const words of ["CERTIFICATE OF COMPLETION", "Node.js and React", "on Flisk", "VERIFIED PROJECT", "Analytics"]) assert.ok(svg.includes(words), words);
+  assert.ok(!svg.includes("github.com/"));
+});
+
+test("a certificate can be printed only when Learn confirms it, and a withdrawn one leaves the title of the tab", async () => {
+  let reply = [200, { status: "valid", badge: "node-react", passed: "2026-12-23T09:30:00Z" }];
+  const page = fakePage(async () => ({ status: reply[0], json: async () => reply[1] }), { "data-badge": "node-react", "data-endless": "yes" });
+  const print = { hidden: true, disabled: false, listeners: [], addEventListener(_, f) { this.listeners.push(f); } };
+  const find = page.doc.getElementById;
+  page.doc.getElementById = (id) => (id === "print" ? print : find(id));
+  page.doc.title = "Ada Example deployed";
+  page.run();
+  assert.equal(print.disabled, true, "not while it asks");
+  await settle();
+  assert.deepEqual([print.hidden, print.disabled, print.listeners.length, page.doc.title], [false, false, 1, "Ada Example deployed"]);
+  reply = [503, {}];
+  page.button.listeners[0]();
+  await settle();
+  assert.deepEqual([print.hidden, page.doc.title], [true, "Ada Example deployed"]);
+  reply = [404, { status: "withdrawn" }];
+  page.button.listeners[0]();
+  await settle();
+  assert.deepEqual([print.hidden, page.doc.title], [true, "Withdrawn · Flisk badges"]);
+  reply = [200, { status: "valid", badge: "node-react", passed: "2026-12-23T09:30:00Z" }];
+  page.button.listeners[0]();
+  await settle();
+  assert.deepEqual([print.hidden, page.doc.title], [false, "Ada Example deployed"]);
+});
+
+test("the sync tool compares, updates, and waits for a file that Learn does not have yet", async (t) => {
+  const folder = pathToFileURL(`${scratch(t)}/`);
+  const files = ["certificate-art.js", "qr.js"];
+  for (const file of files) writeFileSync(new URL(file, folder), "old");
+  const learn = (code, text) => async () => ({ status: code, ok: code === 200, text: async () => text });
+  const run = (fetch, check) => sync({ fetch, check, folder, log: () => {} });
+  assert.equal(await run(learn(404), true), true);
+  await assert.rejects(run(learn(404), false), /answered 404/);
+  await assert.rejects(run(learn(503), true), /answered 503/);
+  assert.equal(await run(learn(200, "new"), true), false);
+  for (const file of files) assert.equal(readFileSync(new URL(file, folder), "utf8"), "old");
+  assert.equal(await run(learn(200, "new"), false), true);
+  assert.equal(await run(learn(200, "new"), true), true);
+});
+
 test("PRIVACY.md says what a certificate page shows and how to take it down", () => {
   const text = readFileSync(here("../PRIVACY.md"), "utf8").replace(/\s+/g, " ");
-  for (const must of ["Make public", "Make private", "the name of the repository", "the address of the app", "never a score", "withdrawn", "without cookies"]) assert.ok(text.includes(must), must);
+  for (const must of ["Make public", "Make private", "the name of the repository", "the address of the app", "the name the person typed", "never a score", "withdrawn", "without cookies"]) assert.ok(text.includes(must), must);
   assert.match(readFileSync(here("../README.md"), "utf8"), /\(PRIVACY\.md\)/);
 });

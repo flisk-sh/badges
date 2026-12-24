@@ -16,6 +16,9 @@ export const KINDS = {
     summary: "Deployed a working app: an API, a React page, a password, analytics",
     image: "node-react.png",
     course: "https://learn.flisk.si/courses/node-react",
+    // What the course teaches and what stands on the emblem. The same words as in flisk-sh/learn, so both draw the same certificate.
+    skills: "Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics",
+    emblem: { lines: ["Node.js", "and React"], ribbon: "VERIFIED PROJECT" },
   },
 };
 
@@ -28,6 +31,15 @@ const VERSION = /^[A-Za-z0-9._-]{1,64}$/;
 const REPO = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
 const HOST = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]\.app\.flisk\.si$/; // only an address Flisk Ship gives out
 
+// The name a person typed for the certificate. Learn checks it with the same rules before it saves it (web/certificate-name.js there):
+// Unicode NFC, 2 to 60 characters, letters and marks of any script, single spaces, and . ' ’ - . It has a letter, no letter that nobody
+// can see (such as U+3164), and no pile of marks that would run over the lines above and below.
+export function goodName(name) {
+  if (typeof name !== "string" || name.length > 240 || name !== name.normalize("NFC")) return false;
+  const length = [...name].length;
+  return length >= 2 && length <= 60 && /^[\p{L}\p{M}.'’-]+(?: [\p{L}\p{M}.'’-]+)*$/u.test(name) && /\p{L}/u.test(name) && !/\p{Default_Ignorable_Code_Point}|^\p{M}|\p{Mn}{5}/u.test(name);
+}
+
 export const isCertificate = (kind) => Boolean(KINDS[kind]?.course);
 
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -37,7 +49,8 @@ const time = (value) => (typeof value === "string" && STAMP.test(value) ? Date.p
 // A kind this build does not know is skipped and named in `skipped`; the page for it needs a code change. Only its code and its kind
 // are checked, because a new kind can have other fields.
 // Certificates come in a list of their own, `certificates`, which Learn leaves out when it is empty. An older Learn never sends it.
-export function parseList(body) {
+// A certificate with a name that breaks the rules is shown with the GitHub login: a name must not stop the page of everybody else.
+export function parseList(body, { warn = () => {} } = {}) {
   if (!isPlain(body) || !Array.isArray(body.badges)) {
     throw new LearnListError('the answer is not {"badges": [...]}');
   }
@@ -48,7 +61,7 @@ export function parseList(body) {
   const read = (list) => (entry, index) => {
     const where = `${list}[${index}]`;
     if (!isPlain(entry)) throw new LearnListError(`${where} is not an object`);
-    const { code, login, id, badge, passed, validUntil, version, repo, host } = entry;
+    const { code, login, id, badge, passed, validUntil, version, repo, host, name } = entry;
     if (typeof code !== "string" || !CODE.test(code)) throw new LearnListError(`${where}.code is not 12 Crockford base32 characters`);
     if (seen.has(code)) throw new LearnListError(`${where}.code ${code} appears twice`);
     seen.add(code);
@@ -66,7 +79,9 @@ export function parseList(body) {
       if (validUntil !== undefined) throw new LearnListError(`${where}.validUntil (${code}) is there, but a certificate has no end date`);
       if (typeof repo !== "string" || !REPO.test(repo)) throw new LearnListError(`${where}.repo (${code}) is not a repository name`);
       if (typeof host !== "string" || !HOST.test(host)) throw new LearnListError(`${where}.host (${code}) is not an address under app.flisk.si`);
-      badges.push({ code, login, id, badge, passed, version, repo, host });
+      const named = goodName(name);
+      if (name !== undefined && name !== null && !named) warn(`${where}.name (${code}) breaks the rules for a name, so the page shows the GitHub login.`);
+      badges.push({ code, login, id, badge, passed, version, repo, host, ...(named && { name }) });
       return;
     }
     if (!(time(validUntil) > time(passed))) throw new LearnListError(`${where}.validUntil (${code}) is not an ISO 8601 UTC time after passed`);
@@ -78,7 +93,7 @@ export function parseList(body) {
 }
 
 // Reads the list from `${origin}/api/badges/public.json`. `fetch` can be replaced in tests.
-export async function readList({ origin = LEARN_ORIGIN, fetch = globalThis.fetch, timeoutMs = 20000, tries = 3, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export async function readList({ origin = LEARN_ORIGIN, fetch = globalThis.fetch, timeoutMs = 20000, tries = 3, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), warn } = {}) {
   const url = `${origin}/api/badges/public.json`;
   let last;
   for (let attempt = 1; attempt <= tries; attempt++) {
@@ -95,7 +110,7 @@ export async function readList({ origin = LEARN_ORIGIN, fetch = globalThis.fetch
       } catch {
         throw new LearnListError("the answer is not JSON");
       }
-      return parseList(body);
+      return parseList(body, { warn });
     } catch (error) {
       last = error instanceof LearnListError ? error : new LearnListError(`no answer (${error.cause?.code ?? error.message})`);
       const retry = last === error ? error.retry === true : true;
@@ -115,4 +130,11 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export function longDay(iso) {
   const d = new Date(iso);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// "December 23, 2026", in UTC, as it stands on the certificate.
+export function issueDay(iso) {
+  const d = new Date(iso);
+  return `${FULL_MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }

@@ -4,10 +4,10 @@
     {"code": "A1B2C3D4E5F6", "login": "linus-example", "id": 404, "badge": "foundations", "passed": "2025-01-10T12:30:00Z", "validUntil": "2026-01-10T12:30:00Z", "version": "foundations-1"},
     {"code": "W1THDRAWN000", "login": "wendy-example", "id": 505, "badge": "foundations", "passed": "2026-12-01T08:00:00Z", "validUntil": "2027-12-01T08:00:00Z", "version": "foundations-1"},
     {"code": "5T0RAGE503DN", "login": "sam-example", "id": 606, "badge": "foundations", "passed": "2026-12-02T08:00:00Z", "validUntil": "2027-12-02T08:00:00Z", "version": "foundations-1"},
-    {"code": "0PT00T000303", "login": "private-person", "id": 303, "badge": "foundations", "passed": "2026-12-03T08:00:00Z", "validUntil": "2027-12-03T08:00:00Z", "version": "foundations-1", "score": 97}
+    {"code": "0PT00T000303", "login": "private-person", "id": 303, "badge": "foundations", "passed": "2026-12-03T08:00:00Z", "validUntil": "2027-12-03T08:00:00Z", "version": "foundations-1", "score": 970213}
   ],
   "certificates": [
-    {"code": "N0DEREACT001", "login": "ada-renamed", "id": 101, "badge": "node-react", "passed": "2026-12-23T09:30:00Z", "version": "1", "repo": "job-tracker", "host": "job-tracker-ada-renamed.app.flisk.si", "score": 97},
-    {"code": "N0DEREACT002", "login": "a-very-long-github-name-that-fills-it-x", "id": 707, "badge": "node-react", "passed": "2026-12-23T09:30:00Z", "version": "1", "repo": "my_job.tracker", "host": "my-job-tracker-a-very-long-github-name-t.app.flisk.si"}
+    {"code": "N0DEREACT001", "login": "ada-renamed", "id": 101, "badge": "node-react", "passed": "2026-12-23T09:30:00Z", "version": "1", "repo": "job-tracker", "host": "job-tracker-ada-renamed.app.flisk.si", "score": 970213},
+    {"code": "N0DEREACT002", "login": "a-very-long-github-name-that-fills-it-x", "id": 707, "name": "Олександра Христофоренко-Кучеренко", "badge": "node-react", "passed": "2026-12-23T09:30:00Z", "version": "1", "repo": "my_job.tracker", "host": "my-job-tracker-a-very-long-github-name-t.app.flisk.si"}
   ]
 }

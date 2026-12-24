@@ -1,0 +1,129 @@
+// Source: https://github.com/flisk-sh/learn/blob/main/web/certificate-art.js. flisk-sh/badges has the same file, byte for byte: change it in learn first.
+// The certificate (docs/adr/0022 in flisk-sh/learn): the A4 sheet, the picture for a LinkedIn post and the badge. Pure: values in, one SVG
+// out. No DOM, so a browser, a build and a test can use it. The page around it brings the fonts, Flisk Sans and JetBrains Mono.
+//   c = { name, login, title, skills, date, code, url, qr, badge: { lines, ribbon } }; name may be empty, qr is qrModules(url) of qr.js
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const DEEP = '#05261a', INK = '#0b1f16', MUTE = '#4c5f55', GREEN = '#0f7a43', MINT = '#7be0a6', GOLD = '#c9a14a', GOLD2 = '#f0d692', PAPER = '#ffffff', LINE = '#d9d4c5';
+const SANS = `'Flisk Sans','Helvetica Neue',Arial,sans-serif`, MONO = `'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace`;
+const n = (v, digits = 2) => +v.toFixed(digits);
+
+// How wide a letter can be, in parts of the font size: never less than in Flisk Sans, or in Arial, which is there when Flisk Sans does
+// not load. The first line that fits counts. test/certificate-art.test.js and the e2e test hold the measured widths.
+const WIDTHS = [
+  [/^[ .'’/·ijlıłіїIІЇ]$/u, 0.32], [/^[rtfzгґтз-]$/u, 0.5], [/^[acesxyvkJаесухкчэяєҐ127]$/u, 0.6], [/^[GOQwØДОЦ]$/u, 0.8], [/^[mжшщюфыФЪ]$/u, 0.9], [/^[MWМШЩЮЫЖ]$/u, 1.1],
+  [/^[a-zа-лн-щь-я03568-9FLTZøđðþßŋŁЗ]$/u, 0.65], [/^[A-ZА-ЯЄĐÐÞŊмъ4]$/u, 0.75],
+  [/^[\u0300-\u036f\u0483-\u0489]$/u, 0.13], [/^\p{Script=Greek}$/u, 1.02], [/^[\p{Script=Latin}\p{Script=Cyrillic}]$/u, 1.42],
+  [/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Bopomofo}\p{Script=Hebrew}\p{Script=Thai}\p{Script=Lao}ー]$/u, 1.05],
+  [/^[\ufb13-\ufb17\ufdf0-\ufdff\u{12000}-\u{1254f}]$/u, 6], [/^[\p{Script=Arabic}\p{Script=Armenian}\p{Script=Georgian}]$/u, 1.3],
+  [/^[\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Telugu}\p{Script=Khmer}\p{Script=Myanmar}\p{Script=Ethiopic}\p{Script=Cherokee}]$/u, 1.55],
+];
+// É counts as an E and its accent. A letter of another script is not taken apart: a Korean 한 would become three.
+const parts = (s) => String(s).replace(/\s+/g, ' ').replace(/[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}]/gu, (c) => c.normalize('NFD'));
+/** The width of a text in parts of its font size, a little more than the real one. */
+export const ems = (s) => [...parts(s)].reduce((sum, c) => sum + (WIDTHS.find(([is]) => is.test(c))?.[1] ?? 2.3), 0);
+/** The biggest font size, at most `big`, at which the text is not wider than `max`. */
+export const fit = (s, max, big) => Math.floor(Math.min(big, max / Math.max(1, ems(s))) * 10) / 10;
+
+// The fine crossing lines of a banknote: one closed wave, turned a little for each copy.
+function rosette(cx, cy, R, amp, waves, copies, attrs, digits = 1) {
+  const steps = waves * 14;
+  let out = '';
+  for (let k = 0; k < copies; k += 1) {
+    const ph = (k / copies) * Math.PI * 2, at = [];
+    for (let i = 0; i < steps; i += 1) {
+      const t = (i / steps) * Math.PI * 2, r = R + amp * Math.sin(waves * t + ph) + amp * 0.35 * Math.sin(waves * 2 * t - ph);
+      at.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+    }
+    // Curves from the middle of one step to the middle of the next, each written from where the last one ended.
+    const mid = (i) => at[i % steps].map((v, j) => n((v + at[(i + 1) % steps][j]) / 2, digits));
+    let from = mid(steps - 1), d = `M${from.join(' ')}q`;
+    at.forEach((p, i) => { const to = mid(i); d += [p[0] - from[0], p[1] - from[1], to[0] - from[0], to[1] - from[1]].map((v) => n(v, digits)).join(' ').replace(/ -/g, '-') + (i < steps - 1 ? ' ' : ''); from = to; });
+    out += `<path d="${d}Z"/>`;
+  }
+  return `<g fill="none" ${attrs}>${out}</g>`;
+}
+const hex = (cx, cy, r, round) => { // a hexagon that stands on its point, with soft corners
+  const p = Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 3) * i - Math.PI / 2; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+  const f = round / r, toward = (c, to) => `${n(c[0] + (to[0] - c[0]) * f)} ${n(c[1] + (to[1] - c[1]) * f)}`;
+  return `${p.map((c, i) => `${i ? 'L' : 'M'}${toward(c, p[(i + 5) % 6])}Q${n(c[0])} ${n(c[1])} ${toward(c, p[(i + 1) % 6])}`).join('')}Z`;
+};
+// o.m is the most room there is: the text gets smaller when it could be wider.
+const text = (x, y, s, size, o = {}) => `<text x="${n(x)}" y="${n(y)}" font-size="${o.m ? fit(s, o.m, size) : size}" font-weight="${o.w ?? 400}" fill="${o.c ?? INK}" text-anchor="${o.a ?? 'start'}" font-family="${o.f ?? SANS}"${o.ls ? ` letter-spacing="${o.ls}"` : ''}>${esc(s)}</text>`;
+const bolt = (x, y, s, c) => `<path transform="translate(${n(x)} ${n(y)}) scale(${s})" fill="${c}" d="M11 0 0 14h7l-2 10L18 9h-8z"/>`;
+
+/** The badge: 400 x 440 around (cx, cy) at scale 1. `id` keeps two drawings on one page apart. */
+export function emblem(cx, cy, s, { lines, ribbon }, id = 'e') {
+  return `<g transform="translate(${n(cx)} ${n(cy)}) scale(${s})">
+<defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${GOLD2}"/><stop offset=".45" stop-color="${GOLD}"/><stop offset=".7" stop-color="#e9cd86"/><stop offset="1" stop-color="#a47d2c"/></linearGradient>
+<linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e6a3d"/><stop offset="1" stop-color="#06301f"/></linearGradient><clipPath id="${id}c"><path d="${hex(0, 0, 178, 24)}"/></clipPath></defs>
+<path d="${hex(0, 0, 214, 30)}" fill="url(#${id}g)"/><path d="${hex(0, 0, 204, 28)}" fill="${DEEP}"/><path d="${hex(0, 0, 184, 25)}" fill="url(#${id}g)"/><path d="${hex(0, 0, 180, 24)}" fill="url(#${id}d)"/>
+<g clip-path="url(#${id}c)">${rosette(0, 0, 118, 34, 12, 10, `stroke="${MINT}" stroke-opacity=".16" stroke-width=".8"`, 2)}</g>
+${bolt(-18, -134, 2, GOLD2)}
+${text(0, -58, 'FLISK LEARN', 17, { a: 'middle', w: 600, c: GOLD2, ls: 4 })}
+${lines.map((l, i) => text(0, -4 + i * 46, l, 45, { a: 'middle', w: 650, c: '#fff', ls: -0.8 })).join('')}
+<path d="M-196 74H196L180 98L196 122H-196L-180 98Z" fill="#8a6620"/><path d="M-176 70H176V118H-176Z" fill="url(#${id}g)"/>
+${text(0, 101, ribbon, 19, { a: 'middle', w: 700, c: DEEP, ls: 3 })}
+</g>`;
+}
+/** `modules` is rows of booleans. The dark squares that touch in a row are one piece. */
+export function qr(modules, x, y, size) {
+  const q = size / modules.length;
+  let d = '';
+  modules.forEach((row, r) => row.forEach((on, c) => {
+    if (!on || row[c - 1]) return;
+    let end = c; while (row[end + 1]) end += 1;
+    const w = n((end - c + 1) * q + 0.05);
+    d += `M${n(x + c * q)} ${n(y + r * q)}h${w}v${n(q + 0.05)}h-${w}z`;
+  }));
+  return `<path d="${d}" fill="${INK}"/>`;
+}
+
+/** A4, landscape, in 1/10 mm, so 2970 x 2100. */
+export function sheet(c) {
+  const X = 1070, name = c.name || c.login, ns = fit(name, 1690, 168);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2970 2100" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}`)}">
+<rect width="2970" height="2100" fill="${PAPER}"/>
+<clipPath id="sb"><path d="M0 0H860V2100H0Z"/></clipPath>
+<rect width="860" height="2100" fill="${DEEP}"/><g clip-path="url(#sb)">${rosette(430, 800, 620, 150, 18, 18, `stroke="${MINT}" stroke-opacity=".13" stroke-width="2"`)}${rosette(430, 800, 980, 120, 26, 12, `stroke="${GOLD}" stroke-opacity=".14" stroke-width="2"`)}</g>
+<rect x="860" width="12" height="2100" fill="${GOLD}"/>
+${emblem(430, 800, 1.62, c.badge, 's')}
+${text(430, 1690, 'PROJECT CHECKED LIVE BY', 30, { a: 'middle', w: 600, c: MINT, ls: 6 })}${text(430, 1744, 'learn.flisk.si', 42, { a: 'middle', w: 500, c: '#fff' })}
+<clipPath id="sp"><path d="M872 0H2970V2100H872Z"/></clipPath><g opacity=".5" clip-path="url(#sp)">${rosette(2970, 0, 330, 60, 14, 9, `stroke="${GREEN}" stroke-opacity=".28" stroke-width="1.6"`)}</g>
+${bolt(X, 176, 3.1, GREEN)}${text(X + 78, 236, 'Flisk Learn', 62, { w: 650, ls: -1 })}
+${text(X, 482, 'CERTIFICATE OF COMPLETION', 42, { w: 600, c: GREEN, ls: 9 })}
+${text(X, 606, 'This certificate is awarded to', 46, { c: MUTE })}
+${text(X - 4, 806, name, ns, { w: 550, ls: n(-ns * 0.02) })}
+<rect x="${X}" y="852" width="1690" height="4" fill="${GOLD}"/>
+${text(X, 950, 'for completing the course project, a full-stack web application', 46, { c: MUTE })}
+${text(X, 1010, 'that runs online, and earning the certificate', 46, { c: MUTE })}
+${text(X - 3, 1160, c.title, 104, { w: 650, ls: -2, c: DEEP, m: 1690 })}
+${text(X, 1262, c.skills, 40, { w: 500, m: 1690 })}
+<rect x="${X}" y="1440" width="1690" height="2" fill="${LINE}"/>
+${[['Date of issue', c.date, X, SANS], ['Certificate ID', c.code, X + 520, MONO]].map(([l, v, x, f]) => text(x, 1526, l, 34, { c: MUTE }) + text(x, 1586, v, 46, { w: 550, f })).join('')}
+${text(X, 1700, 'GitHub account', 34, { c: MUTE })}${text(X, 1760, `github.com/${c.login}`, 46, { w: 550, m: 1340 })}
+${qr(c.qr, 2470, 1500, 290)}
+${text(X, 1886, `Verify: ${c.url.replace('https://', '')}`, 36, { w: 550, c: GREEN })}
+${text(X, 1942, 'Checked automatically on the live app. The work was not supervised.', 30, { c: MUTE })}
+</svg>`;
+}
+/** LinkedIn's shape, 1200 x 627. */
+export function post(c) {
+  const X = 432, name = c.name || c.login, ns = fit(name, 704, 70);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}`)}">
+<rect width="1200" height="627" fill="${PAPER}"/><clipPath id="pb"><path d="M0 0H372V627H0Z"/></clipPath><rect width="372" height="627" fill="${DEEP}"/>
+<g clip-path="url(#pb)">${rosette(186, 300, 265, 60, 18, 16, `stroke="${MINT}" stroke-opacity=".14" stroke-width="1"`, 2)}${rosette(186, 300, 420, 50, 26, 10, `stroke="${GOLD}" stroke-opacity=".15" stroke-width="1"`, 2)}</g>
+<rect x="372" width="5" height="627" fill="${GOLD}"/>${emblem(186, 312, 0.72, c.badge, 'p')}
+${bolt(X, 56, 1.25, GREEN)}${text(X + 32, 80, 'Flisk Learn', 26, { w: 650 })}
+${text(X, 176, 'CERTIFICATE OF COMPLETION', 18, { w: 600, c: GREEN, ls: 3.6 })}
+${text(X - 2, 264, name, ns, { w: 550, ls: n(-ns * 0.02) })}
+<rect x="${X}" y="292" width="704" height="2" fill="${GOLD}"/>
+${text(X, 334, 'completed the project and earned the certificate', 23, { c: MUTE })}
+${text(X - 1, 398, c.title, 50, { w: 650, ls: -1, c: DEEP, m: 704 })}
+${text(X, 440, c.skills, 18, { w: 500, m: 704 })}
+${text(X, 502, 'Date of issue', 16, { c: MUTE })}${text(X, 529, c.date, 22, { w: 550 })}
+${text(X + 230, 502, 'Certificate ID', 16, { c: MUTE })}${text(X + 230, 529, c.code, 22, { w: 550, f: MONO })}
+${text(X, 567, `github.com/${c.login}`, 18, { w: 500, m: 580 })}
+${qr(c.qr, 1050, 482, 86)}
+</svg>`;
+}
+export const badge = (b) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440" role="img" aria-label="${esc(`${b.lines.join(' ')}: ${b.ribbon.toLowerCase()}`)}">${emblem(220, 220, 1, b, 'b')}</svg>`;

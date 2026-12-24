@@ -39,13 +39,14 @@ const settings = { maintainers: config.maintainers, optout: optout.map((entry) =
 
 // Learn is read first and before anything is written: a bad answer stops the build with the old site untouched.
 let learn;
+const warn = (line) => console.warn(`Learn list: ${line}`);
 try {
   if (opts["learn-fixture"]) {
-    learn = parseList(JSON.parse(await readFile(opts["learn-fixture"], "utf8")));
+    learn = parseList(JSON.parse(await readFile(opts["learn-fixture"], "utf8")), { warn });
   } else if (opts.fixture && !opts["learn-origin"]) {
     learn = { badges: [], skipped: [] };
   } else {
-    learn = await readList({ origin: opts["learn-origin"] ?? LEARN_ORIGIN, tries: Number(opts["learn-tries"] ?? 3) });
+    learn = await readList({ origin: opts["learn-origin"] ?? LEARN_ORIGIN, tries: Number(opts["learn-tries"] ?? 3), warn });
   }
 } catch (error) {
   if (!(error instanceof LearnListError) && !(error instanceof SyntaxError)) throw error;

@@ -41,6 +41,8 @@
     var pill = box.querySelector(".pill");
     var note = box.querySelector(".note");
     var button = doc.getElementById("recheck");
+    var print = doc.getElementById("print"); // only on a certificate
+    var title = doc.title;
     var privateParts = doc.querySelectorAll("[data-private]");
     var api = box.getAttribute("data-api");
     var code = box.getAttribute("data-code");
@@ -54,6 +56,11 @@
       note.textContent = extra || "";
       doc.body.setAttribute("data-state", result.state);
       for (var i = 0; i < privateParts.length; i++) privateParts[i].hidden = result.state === "withdrawn";
+      doc.title = result.state === "withdrawn" ? "Withdrawn \u00b7 Flisk badges" : title; // the title has the name too
+      if (print) {
+        print.disabled = result.state === "checking";
+        print.hidden = result.state !== "valid" && result.state !== "checking";
+      }
     }
 
     function run() {
@@ -85,6 +92,7 @@
       button.hidden = false;
       button.addEventListener("click", run);
     }
+    if (print) print.addEventListener("click", function () { root.print(); });
     run();
   }
 
