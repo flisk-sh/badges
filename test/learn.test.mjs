@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { aggregate, attachSeats } from "../src/collect.mjs";
-import { LearnListError, parseList, readList } from "../src/learn.mjs";
-import { learnPage, renderSite } from "../src/render.mjs";
+import { KINDS, LearnListError, parseList, readList } from "../src/learn.mjs";
+import { certificatePage, learnPage, renderSite } from "../src/render.mjs";
 import { answer, serve } from "../tools/learn-stand-in.mjs";
 
 const here = (file) => fileURLToPath(new URL(file, import.meta.url));
@@ -29,7 +29,7 @@ const one = (patch) => ({ badges: [{ ...good, ...patch }] });
 // ---- the list ----
 
 test("a good list is read and extra fields such as a score are dropped", () => {
-  assert.equal(badges.length, 5);
+  assert.equal(badges.length, 7);
   assert.deepEqual(Object.keys(badges[4]).sort(), ["badge", "code", "id", "login", "passed", "validUntil", "version"]);
   assert.ok(!JSON.stringify(site).includes("97"), "no score anywhere");
 });
@@ -78,7 +78,7 @@ const noSleep = { sleep: async () => {} };
 
 test("readList reads a 200 answer", async () => {
   const result = await readList({ fetch: reply(200, JSON.stringify(list)), ...noSleep });
-  assert.equal(result.badges.length, 5);
+  assert.equal(result.badges.length, 7);
 });
 
 test("readList asks the public list route", async () => {
@@ -302,8 +302,8 @@ test("words for 'could not check' never say the badge is good", () => {
 });
 
 // A small stand-in for the page, to run check() with.
-function fakePage(fetchFn) {
-  const attrs = { "data-api": "http://stand-in", "data-code": "K7QF3M9XH2TD", "data-badge": "foundations", "data-built": UPDATED };
+function fakePage(fetchFn, more = {}) {
+  const attrs = { "data-api": "http://stand-in", "data-code": "K7QF3M9XH2TD", "data-badge": "foundations", "data-built": UPDATED, ...more };
   const pill = { textContent: "Valid until 23 Dec 2027", attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
   const note = { textContent: "as of build" };
   const box = { getAttribute: (k) => attrs[k], querySelector: (s) => (s === ".pill" ? pill : note) };
@@ -350,4 +350,115 @@ test("the stand-in answers the way the contract says", () => {
   assert.deepEqual(answer("/api/badge/W1THDRAWN000", { now }), [404, { status: "withdrawn" }]);
   assert.deepEqual(answer("/api/badge/ZZZZZZZZZZZZ", { now }), [404, { status: "withdrawn" }]);
   assert.equal(answer("/api/badge/5T0RAGE503DN", { now })[0], 503);
+});
+
+// ---- certificates for a finished project (ADR 0022 in flisk-sh/learn) ----
+
+const cert = list.certificates[0];
+const withCert = (patch) => ({ badges: [], certificates: [{ ...cert, ...patch }] });
+
+test("a certificate is read from its own list, and only the named fields are kept", () => {
+  assert.deepEqual(parseList(withCert({})).badges, [
+    { code: "N0DEREACT001", login: "ada-renamed", id: 101, badge: "node-react", passed: "2026-12-23T09:30:00Z", version: "1", repo: "job-tracker", host: "job-tracker-ada-renamed.app.flisk.si" },
+  ]);
+});
+
+for (const [name, body] of [
+  ["certificates is not a list", { badges: [], certificates: {} }],
+  ["a repository with a slash", withCert({ repo: "../x" })],
+  ["a repository with markup", withCert({ repo: "<b>" })],
+  ["no repository", withCert({ repo: undefined })],
+  ["an app at another address", withCert({ host: "evil.example" })],
+  ["an app address that only starts right", withCert({ host: "x-ada.app.flisk.si.evil.example" })],
+  ["no app address", withCert({ host: undefined })],
+  ["an end date, which this page would hide", withCert({ validUntil: "2027-12-23T09:00:00Z" })],
+  ["the same code in both lists", { badges: [{ ...good, code: cert.code }], certificates: [cert] }],
+]) {
+  test(`a malformed certificate stops the build: ${name}`, () => {
+    assert.throws(() => parseList(body), LearnListError);
+  });
+}
+
+test("an older Learn without certificates, and a newer one with a kind and fields nobody here knows, both build", () => {
+  assert.equal(parseList({ badges: list.badges }).badges.length, 5);
+  const future = { code: "FVTVRE000001", badge: "go-htmx", anything: { at: ["all"] } };
+  for (const body of [{ badges: [future] }, { badges: [], certificates: [future] }]) {
+    assert.deepEqual(parseList(body), { badges: [], skipped: ["FVTVRE000001 (go-htmx)"] });
+  }
+});
+
+test("a certificate page has the name, the facts, the limits and the way to the course", () => {
+  const page = site["learn/N0DEREACT001/index.html"];
+  assert.match(page, /<title>ada-renamed deployed a Node\.js and React app<\/title>/);
+  assert.match(page, /<meta property="og:title" content="ada-renamed deployed a Node\.js and React app">/);
+  assert.match(page, /<meta property="og:description" content="Node\.js and React on Flisk\. Flisk Learn opened the live app and checked it on 23 Dec 2026\. Not supervised\.">/);
+  assert.match(page, /<meta property="og:image" content="https:\/\/badges\.flisk\.si\/learn\/node-react\.png">/);
+  assert.match(page, /<h1 class="n1"><a href="https:\/\/github\.com\/ada-renamed">ada-renamed<\/a><\/h1>/);
+  assert.match(page, /<a class="btn fill" href="https:\/\/github\.com\/ada-renamed\/job-tracker">See the code<\/a>/);
+  assert.match(page, /<a class="btn" href="https:\/\/job-tracker-ada-renamed\.app\.flisk\.si\/">Open the app<\/a>/);
+  assert.match(page, /<a class="btn fill" href="https:\/\/learn\.flisk\.si\/courses\/node-react">Build yours, free<\/a>/);
+  assert.match(page, /Nobody watched it being built, and help from AI was allowed\./);
+  assert.match(page, /It does not show who wrote each line\./);
+  assert.match(page, /<code>N0DEREACT001<\/code>/);
+  assert.match(page, /data-badge="node-react" [^>]*data-endless="yes"/);
+  assert.ok(!/passed the exam|Expiry date|Valid until|noindex/.test(page));
+  assert.ok(!JSON.stringify(site).includes('"score"'));
+  assert.match(page, /ada-renamed-101\/">Flisk contributor page/);
+});
+
+test("a long GitHub name gets a smaller size, and a contributor page lists the certificate", () => {
+  assert.match(site["learn/N0DEREACT002/index.html"], /<h1 class="n3">/);
+  const person = site["ada-renamed-101/index.html"];
+  assert.match(person, /learn\/N0DEREACT001\/">Node\.js and React on Flisk<\/a>/);
+  assert.match(person, /Valid, no end date/);
+});
+
+test("everything from a certificate is escaped", () => {
+  const bad = 'x"><img src=x onerror=1>';
+  const page = certificatePage({ ...cert, login: bad, repo: bad, host: bad, version: bad }, { updated: UPDATED });
+  assert.ok(!page.includes("<img src=x"));
+});
+
+test("every kind has a 1200 x 627 PNG preview without a name, under 5 MB", () => {
+  for (const [kind, { image }] of Object.entries(KINDS)) {
+    const png = readFileSync(here(`../assets/learn-${kind}.png`));
+    assert.equal(image, `${kind}.png`);
+    assert.equal(png.subarray(1, 4).toString(), "PNG");
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 627]);
+    assert.ok(png.length < 5 * 1024 * 1024);
+  }
+});
+
+test("the script confirms a certificate only for a clear answer, and never without data-endless", () => {
+  const body = { status: "valid", badge: "node-react", passed: "2026-12-23T09:30:00Z" };
+  const state = (code, b, endless = true) => status.classify(code, b, "node-react", NOW, endless).state;
+  assert.equal(state(200, body), "valid");
+  assert.equal(state(200, body, false), "unknown");
+  assert.equal(state(200, { ...body, status: "expired" }), "unknown");
+  assert.equal(state(200, { ...body, validUntil: "2026-01-01T00:00:00Z" }), "expired");
+  assert.equal(state(200, { ...body, validUntil: null }), "unknown");
+  assert.equal(state(200, { ...body, badge: "foundations" }), "unknown");
+  assert.equal(state(404, { status: "withdrawn" }), "withdrawn");
+  assert.equal(state(503, body), "unknown");
+});
+
+for (const [name, answered, state, text] of [
+  ["confirmed", json(200, { status: "valid", badge: "node-react", passed: "2026-12-23T09:30:00Z" }), "valid", /^Confirmed by Flisk Learn$/],
+  ["withdrawn", json(404, { status: "withdrawn" }), "withdrawn", /^Withdrawn\. This certificate is private/],
+  ["could not check", json(503, {}), "unknown", /^Could not check/],
+]) {
+  test(`the script shows a certificate as ${name}`, async () => {
+    const page = fakePage(answered, { "data-badge": "node-react", "data-endless": "yes" });
+    page.run();
+    await settle();
+    assert.equal(page.pill.attrs["data-state"], state);
+    assert.match(page.pill.textContent, text);
+    assert.equal(page.secret.hidden, state === "withdrawn");
+  });
+}
+
+test("PRIVACY.md says what a certificate page shows and how to take it down", () => {
+  const text = readFileSync(here("../PRIVACY.md"), "utf8").replace(/\s+/g, " ");
+  for (const must of ["Make public", "Make private", "the name of the repository", "the address of the app", "never a score", "withdrawn", "without cookies"]) assert.ok(text.includes(must), must);
+  assert.match(readFileSync(here("../README.md"), "utf8"), /\(PRIVACY\.md\)/);
 });

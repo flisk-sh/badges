@@ -1,15 +1,21 @@
-// Reads the public list of Flisk Learn badges (ADR 0014 in flisk-sh/learn) and checks its shape.
+// Reads the public list of Flisk Learn badges and certificates (ADR 0014 and 0022 in flisk-sh/learn) and checks its shape.
 // Only badges whose owner pressed "Make public" are in the list. It never carries a score.
 // A failed or malformed read throws LearnListError, so the build stops and the last published site stays up.
 
 export const LEARN_ORIGIN = "https://learn.flisk.si";
 
-// One entry per kind of badge. Learn's first version has only Foundations.
+// One entry per kind. A kind with a `course` is a certificate for a finished project: it has a repository and an app, and no end date.
 export const KINDS = {
   foundations: {
     title: "Flisk Foundations",
     summary: "Passed the exam on the whole Flisk ecosystem",
     image: "foundations.png",
+  },
+  "node-react": {
+    title: "Node.js and React on Flisk",
+    summary: "Deployed a working app: an API, a React page, a password, analytics",
+    image: "node-react.png",
+    course: "https://learn.flisk.si/courses/node-react",
   },
 };
 
@@ -19,39 +25,55 @@ const CODE = /^[0-9A-HJKMNP-TV-Z]{12}$/; // Crockford base32: no I, L, O or U
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const VERSION = /^[A-Za-z0-9._-]{1,64}$/;
+const REPO = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$/;
+const HOST = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]\.app\.flisk\.si$/; // only an address Flisk Ship gives out
+
+export const isCertificate = (kind) => Boolean(KINDS[kind]?.course);
 
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const time = (value) => (typeof value === "string" && STAMP.test(value) ? Date.parse(value) : Number.NaN);
 
 // Returns the entries this build can show. Throws on anything malformed.
-// A kind this build does not know is skipped and named in `skipped`; the page for it needs a code change.
+// A kind this build does not know is skipped and named in `skipped`; the page for it needs a code change. Only its code and its kind
+// are checked, because a new kind can have other fields.
+// Certificates come in a list of their own, `certificates`, which Learn leaves out when it is empty. An older Learn never sends it.
 export function parseList(body) {
   if (!isPlain(body) || !Array.isArray(body.badges)) {
     throw new LearnListError('the answer is not {"badges": [...]}');
   }
+  if (body.certificates !== undefined && !Array.isArray(body.certificates)) throw new LearnListError("certificates is not a list");
   const seen = new Set();
   const badges = [];
   const skipped = [];
-  body.badges.forEach((entry, index) => {
-    const where = `badges[${index}]`;
+  const read = (list) => (entry, index) => {
+    const where = `${list}[${index}]`;
     if (!isPlain(entry)) throw new LearnListError(`${where} is not an object`);
-    const { code, login, id, badge, passed, validUntil, version } = entry;
+    const { code, login, id, badge, passed, validUntil, version, repo, host } = entry;
     if (typeof code !== "string" || !CODE.test(code)) throw new LearnListError(`${where}.code is not 12 Crockford base32 characters`);
     if (seen.has(code)) throw new LearnListError(`${where}.code ${code} appears twice`);
     seen.add(code);
-    if (typeof login !== "string" || !LOGIN.test(login)) throw new LearnListError(`${where}.login (${code}) is not a GitHub login`);
-    if (!Number.isSafeInteger(id) || id < 1) throw new LearnListError(`${where}.id (${code}) is not a GitHub number`);
     if (typeof badge !== "string" || !/^[a-z0-9-]{1,40}$/.test(badge)) throw new LearnListError(`${where}.badge (${code}) is not a badge kind`);
-    if (!(time(passed) > 0)) throw new LearnListError(`${where}.passed (${code}) is not an ISO 8601 UTC time`);
-    if (!(time(validUntil) > time(passed))) throw new LearnListError(`${where}.validUntil (${code}) is not an ISO 8601 UTC time after passed`);
-    if (typeof version !== "string" || !VERSION.test(version)) throw new LearnListError(`${where}.version (${code}) is not an exam version`);
     if (!Object.hasOwn(KINDS, badge)) {
       skipped.push(`${code} (${badge})`);
       return;
     }
-    // Only these seven fields are kept. Anything else Learn adds is dropped, so it can never reach a page.
+    if (typeof login !== "string" || !LOGIN.test(login)) throw new LearnListError(`${where}.login (${code}) is not a GitHub login`);
+    if (!Number.isSafeInteger(id) || id < 1) throw new LearnListError(`${where}.id (${code}) is not a GitHub number`);
+    if (!(time(passed) > 0)) throw new LearnListError(`${where}.passed (${code}) is not an ISO 8601 UTC time`);
+    if (typeof version !== "string" || !VERSION.test(version)) throw new LearnListError(`${where}.version (${code}) is not an exam version`);
+    // Only the fields named here are kept. Anything else Learn adds is dropped, so it can never reach a page.
+    if (isCertificate(badge)) {
+      if (validUntil !== undefined) throw new LearnListError(`${where}.validUntil (${code}) is there, but a certificate has no end date`);
+      if (typeof repo !== "string" || !REPO.test(repo)) throw new LearnListError(`${where}.repo (${code}) is not a repository name`);
+      if (typeof host !== "string" || !HOST.test(host)) throw new LearnListError(`${where}.host (${code}) is not an address under app.flisk.si`);
+      badges.push({ code, login, id, badge, passed, version, repo, host });
+      return;
+    }
+    if (!(time(validUntil) > time(passed))) throw new LearnListError(`${where}.validUntil (${code}) is not an ISO 8601 UTC time after passed`);
     badges.push({ code, login, id, badge, passed, validUntil, version });
-  });
+  };
+  body.badges.forEach(read("badges"));
+  (body.certificates ?? []).forEach(read("certificates"));
   return { badges, skipped };
 }
 

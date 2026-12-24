@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" width="1200" height="627" role="img" aria-label="Node.js and React on Flisk certificate, the same preview image for everyone">
+  <rect width="1200" height="627" fill="#fffdf8"/>
+  <rect x="24" y="24" width="1152" height="579" fill="none" stroke="#cfcabd" stroke-width="1.5"/>
+  <rect x="24" y="24" width="1152" height="8" fill="#137a3a"/>
+  <path transform="translate(72 74) scale(1.25)" fill="#137a3a" d="M11 0 0 14h7l-2 10L18 9h-8z"/>
+  <g font-family="'Flisk Sans', Helvetica, Arial, sans-serif" fill="#04120a">
+    <text x="106" y="98" font-size="26" font-weight="600">Flisk Learn</text>
+    <text x="1128" y="98" font-size="22" fill="#46544b" text-anchor="end">Certificate</text>
+    <text x="72" y="248" font-size="82" font-weight="450" letter-spacing="-1.3">Node.js and React</text>
+    <text x="72" y="340" font-size="82" font-weight="450" letter-spacing="-1.3">on Flisk</text>
+    <text x="72" y="412" font-size="30" fill="#137a3a" font-weight="600">Deployed a working app, checked live</text>
+    <rect x="72" y="456" width="1056" height="1.5" fill="#cfcabd"/>
+    <text x="72" y="502" font-size="24" fill="#46544b">An API, a React page, a password, analytics</text>
+    <text x="72" y="562" font-size="20" fill="#46544b">Not supervised. The name, the date and the code are on the page.</text>
+    <text x="1128" y="562" font-size="20" font-weight="500" text-anchor="end">badges.flisk.si</text>
+  </g>
+</svg>
