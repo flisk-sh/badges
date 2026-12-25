@@ -24,17 +24,25 @@
     return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
   }
 
-  // The same for a certificate in Ukrainian. Only certificates have a Ukrainian page, and they have no end date.
-  function ukrainian(result, builtAt) {
+  var UK_MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
+  function ukrainianDay(iso) {
+    var d = new Date(iso);
+    return d.getUTCDate() + " " + UK_MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear() + " р.";
+  }
+
+  // The same in Ukrainian. A certificate has no end date, so an answer with a date does not confirm it.
+  function ukrainian(result, builtAt, endless) {
     if (result.state === "valid" && !result.validUntil) return "Підтверджено Flisk Learn";
-    if (result.state === "withdrawn") return "Відкликано. Цей сертифікат приватний, його прибрали або його ніколи не було.";
+    if (result.state === "valid" && !endless) return "Дійсний до " + ukrainianDay(result.validUntil);
+    if (result.state === "expired" && !endless) return "Термін дії минув " + ukrainianDay(result.validUntil);
+    if (result.state === "withdrawn") return "Відкликано. Цей " + (endless ? "сертифікат" : "бейдж") + " приватний, його прибрали або його ніколи не було.";
     if (result.state === "checking") return "Запитуємо Flisk Learn\u2026";
-    return "Зараз не вдалося перевірити. Сторінка показує лише те, що було відомо під час її збірки (" + builtAt + ").";
+    return "Зараз не вдалося перевірити. " + (endless ? "Сторінка показує" : "Дані нижче показують") + " лише те, що було відомо під час " + (endless ? "її збірки" : "збірки сторінки") + " (" + builtAt + ").";
   }
 
   // The words for each state. None of the "could not check" words may say the badge is good.
   function words(result, builtAt, endless, lang) {
-    if (lang === "uk") return ukrainian(result, builtAt);
+    if (lang === "uk") return ukrainian(result, builtAt, endless);
     if (result.state === "valid" && !result.validUntil) return "Confirmed by Flisk Learn";
     if (result.state === "valid") return "Valid until " + longDay(result.validUntil);
     if (result.state === "expired") return "Expired on " + longDay(result.validUntil);
