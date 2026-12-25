@@ -1,8 +1,22 @@
 // Source: https://github.com/flisk-sh/learn/blob/main/web/certificate-art.js. flisk-sh/badges has the same file, byte for byte: change it in learn first.
 // The certificate (docs/adr/0022 in flisk-sh/learn): the A4 sheet, the picture for a LinkedIn post and the badge. Pure: values in, one SVG
 // out. No DOM, so a browser, a build and a test can use it. The page around it brings the fonts, Flisk Sans and JetBrains Mono.
-//   c = { name, login, title, skills, date, code, url, qr, badge: { lines, ribbon } }; name may be empty, qr is qrModules(url) of qr.js
+//   c = { name, login, title, skills, date, code, url, qr, badge: { lines, ribbon }, lang }; name may be empty, qr is qrModules(url) of qr.js
+//   lang is 'en' or 'uk'. title, skills, date and the badge come in that language already; the other words are here.
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const WORDS = {
+  en: {
+    certificate: 'Certificate', code: 'code', by: 'PROJECT CHECKED LIVE BY', kind: 'CERTIFICATE OF COMPLETION', to: 'This certificate is awarded to',
+    why: ['for completing the course project, a full-stack web application', 'that runs online, and earning the certificate'], short: 'completed the project and earned the certificate',
+    topics: 'Course topics', date: 'Date of issue', id: 'Certificate ID', account: 'GitHub account', verify: 'Verify', honest: 'Checked automatically on the live app. The work was not supervised.',
+  },
+  uk: {
+    certificate: 'Сертифікат', code: 'код', by: 'ПРОЄКТ ПЕРЕВІРЕНО НАЖИВО', kind: 'СЕРТИФІКАТ ПРО ЗАВЕРШЕННЯ', to: 'Цей сертифікат отримує',
+    why: ['за виконаний проєкт курсу: повноцінний вебзастосунок,', 'який працює в інтернеті'], short: 'за виконаний проєкт курсу',
+    topics: 'Теми курсу', date: 'Дата видачі', id: 'Номер сертифіката', account: 'Акаунт GitHub', verify: 'Перевірити', honest: 'Перевірено автоматично на живому застосунку. Робота виконувалася без нагляду.',
+  },
+};
+const wordsOf = (c) => WORDS[c.lang] ?? WORDS.en;
 const DEEP = '#05261a', INK = '#0b1f16', MUTE = '#4c5f55', GREEN = '#0f7a43', MINT = '#7be0a6', GOLD = '#c9a14a', GOLD2 = '#f0d692', PAPER = '#ffffff', LINE = '#d9d4c5';
 const SANS = `'Flisk Sans','Helvetica Neue',Arial,sans-serif`, MONO = `'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace`;
 const n = (v, digits = 2) => +v.toFixed(digits);
@@ -62,7 +76,7 @@ ${bolt(-18, -134, 2, GOLD2)}
 ${text(0, -58, 'FLISK LEARN', 17, { a: 'middle', w: 600, c: GOLD2, ls: 4 })}
 ${lines.map((l, i) => text(0, -4 + i * 46, l, 45, { a: 'middle', w: 650, c: '#fff', ls: -0.8 })).join('')}
 <path d="M-196 74H196L186 98L196 122H-196L-186 98Z" fill="#8a6620"/><path d="M-176 70H176V118H-176Z" fill="url(#${id}g)"/>
-${text(0, 101, ribbon, 19, { a: 'middle', w: 700, c: DEEP, ls: 3 })}
+${text(0, 101, ribbon, 19, { a: 'middle', w: 700, c: DEEP, ls: ribbon.length > 16 ? 1.5 : 3 })}
 </g>`;
 }
 /** `modules` is rows of booleans. The dark squares that touch in a row are one piece. */
@@ -80,48 +94,48 @@ export function qr(modules, x, y, size) {
 
 /** A4, landscape, in 1/10 mm, so 2970 x 2100. */
 export function sheet(c) {
-  const X = 1070, name = c.name || c.login, ns = fit(name, 1690, 168);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2970 2100" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}, github.com/${c.login}`)}">
+  const X = 1070, W = wordsOf(c), name = c.name || c.login, ns = fit(name, 1690, 168);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2970 2100" role="img" aria-label="${esc(`${W.certificate}: ${name}, ${c.title}, ${c.date}, ${W.code} ${c.code}, github.com/${c.login}`)}">
 <rect width="2970" height="2100" fill="${PAPER}"/>
 <clipPath id="sb"><path d="M0 0H860V2100H0Z"/></clipPath>
 <rect width="860" height="2100" fill="${DEEP}"/><g clip-path="url(#sb)">${rosette(430, 800, 620, 150, 18, 18, `stroke="${MINT}" stroke-opacity=".13" stroke-width="2"`)}${rosette(430, 800, 980, 120, 26, 12, `stroke="${GOLD}" stroke-opacity=".14" stroke-width="2"`)}</g>
 <rect x="860" width="12" height="2100" fill="${GOLD}"/>
 ${emblem(430, 800, 1.62, c.badge, 's')}
-${text(430, 1690, 'PROJECT CHECKED LIVE BY', 30, { a: 'middle', w: 600, c: MINT, ls: 6 })}${text(430, 1744, 'learn.flisk.si', 42, { a: 'middle', w: 500, c: '#fff' })}
+${text(430, 1690, W.by, 30, { a: 'middle', w: 600, c: MINT, ls: 6 })}${text(430, 1744, 'learn.flisk.si', 42, { a: 'middle', w: 500, c: '#fff' })}
 <clipPath id="sp"><path d="M872 0H2970V2100H872Z"/></clipPath><g clip-path="url(#sp)">${rosette(2970, 0, 330, 60, 14, 9, `stroke="${GREEN}" stroke-opacity=".14" stroke-width="1.6"`)}</g>
 ${bolt(X, 176, 3.1, GREEN)}${text(X + 78, 236, 'Flisk Learn', 62, { w: 650, ls: -1 })}
-${text(X, 482, 'CERTIFICATE OF COMPLETION', 42, { w: 600, c: GREEN, ls: 9 })}
-${text(X, 606, 'This certificate is awarded to', 46, { c: MUTE })}
+${text(X, 482, W.kind, 42, { w: 600, c: GREEN, ls: 9 })}
+${text(X, 606, W.to, 46, { c: MUTE })}
 ${text(X - 4, 806, name, ns, { w: 550, ls: n(-ns * 0.02) })}
 <rect x="${X}" y="852" width="1690" height="4" fill="${GOLD}"/>
-${text(X, 950, 'for completing the course project, a full-stack web application', 46, { c: MUTE })}
-${text(X, 1010, 'that runs online, and earning the certificate', 46, { c: MUTE })}
+${text(X, 950, W.why[0], 46, { c: MUTE })}
+${text(X, 1010, W.why[1], 46, { c: MUTE })}
 ${text(X - 3, 1160, c.title, 104, { w: 650, ls: -2, c: DEEP, m: 1690 })}
-${text(X, 1262, `Course topics: ${c.skills}`, 40, { w: 500, m: 1690 })}
+${text(X, 1262, `${W.topics}: ${c.skills}`, 40, { w: 500, m: 1690 })}
 <rect x="${X}" y="1440" width="1690" height="2" fill="${LINE}"/>
-${[['Date of issue', c.date, X, SANS], ['Certificate ID', c.code, X + 520, MONO]].map(([l, v, x, f]) => text(x, 1526, l, 34, { c: MUTE }) + text(x, 1586, v, 46, { w: 550, f })).join('')}
-${text(X, 1700, 'GitHub account', 34, { c: MUTE })}${text(X, 1760, `github.com/${c.login}`, 46, { w: 550, m: 1340 })}
+${[[W.date, c.date, X, SANS], [W.id, c.code, X + 520, MONO]].map(([l, v, x, f]) => text(x, 1526, l, 34, { c: MUTE }) + text(x, 1586, v, 46, { w: 550, f })).join('')}
+${text(X, 1700, W.account, 34, { c: MUTE })}${text(X, 1760, `github.com/${c.login}`, 46, { w: 550, m: 1340 })}
 ${qr(c.qr, 2470, 1500, 290)}
-${text(X, 1886, `Verify: ${c.url.replace('https://', '')}`, 36, { w: 550, c: GREEN })}
-${text(X, 1942, 'Checked automatically on the live app. The work was not supervised.', 30, { c: MUTE })}
+${text(X, 1886, `${W.verify}: ${c.url.replace('https://', '')}`, 36, { w: 550, c: GREEN })}
+${text(X, 1942, W.honest, 30, { c: MUTE })}
 </svg>`;
 }
 /** LinkedIn's shape, 1200 x 627. */
 export function post(c) {
-  const X = 432, name = c.name || c.login, ns = fit(name, 704, 70);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" role="img" aria-label="${esc(`Certificate: ${name}, ${c.title}, ${c.date}, code ${c.code}, github.com/${c.login}`)}">
+  const X = 432, W = wordsOf(c), name = c.name || c.login, ns = fit(name, 704, 70);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" role="img" aria-label="${esc(`${W.certificate}: ${name}, ${c.title}, ${c.date}, ${W.code} ${c.code}, github.com/${c.login}`)}">
 <rect width="1200" height="627" fill="${PAPER}"/><clipPath id="pb"><path d="M0 0H372V627H0Z"/></clipPath><rect width="372" height="627" fill="${DEEP}"/>
 <g clip-path="url(#pb)">${rosette(186, 300, 265, 60, 18, 16, `stroke="${MINT}" stroke-opacity=".14" stroke-width="1"`, 2)}${rosette(186, 300, 420, 50, 26, 10, `stroke="${GOLD}" stroke-opacity=".15" stroke-width="1"`, 2)}</g>
 <rect x="372" width="5" height="627" fill="${GOLD}"/>${emblem(186, 312, 0.72, c.badge, 'p')}
 ${bolt(X, 56, 1.25, GREEN)}${text(X + 32, 80, 'Flisk Learn', 26, { w: 650 })}
-${text(X, 176, 'CERTIFICATE OF COMPLETION', 18, { w: 600, c: GREEN, ls: 3.6 })}
+${text(X, 176, W.kind, 18, { w: 600, c: GREEN, ls: 3.6 })}
 ${text(X - 2, 264, name, ns, { w: 550, ls: n(-ns * 0.02) })}
 <rect x="${X}" y="292" width="704" height="2" fill="${GOLD}"/>
-${text(X, 334, 'completed the project and earned the certificate', 23, { c: MUTE })}
+${text(X, 334, W.short, 23, { c: MUTE })}
 ${text(X - 1, 398, c.title, 50, { w: 650, ls: -1, c: DEEP, m: 704 })}
-${text(X, 440, `Course topics: ${c.skills}`, 18, { w: 500, m: 704 })}
-${text(X, 502, 'Date of issue', 16, { c: MUTE })}${text(X, 529, c.date, 22, { w: 550 })}
-${text(X + 230, 502, 'Certificate ID', 16, { c: MUTE })}${text(X + 230, 529, c.code, 22, { w: 550, f: MONO })}
+${text(X, 440, `${W.topics}: ${c.skills}`, 18, { w: 500, m: 704 })}
+${text(X, 502, W.date, 16, { c: MUTE })}${text(X, 529, c.date, 22, { w: 550 })}
+${text(X + 230, 502, W.id, 16, { c: MUTE })}${text(X + 230, 529, c.code, 22, { w: 550, f: MONO })}
 ${text(X, 567, `github.com/${c.login}`, 18, { w: 500, m: 580 })}
 ${qr(c.qr, 1050, 482, 86)}
 </svg>`;
