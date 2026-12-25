@@ -26,3 +26,21 @@ jobs:
       - run: node --test
       - name: Build the site from the fixture
         run: node build.mjs --fixture test/fixtures/prs.json --learn-fixture test/fixtures/learn.json --out _site && test -f _site/grace-202/card.svg && test -f _site/learn/K7QF3M9XH2TD/index.html && test -f _site/learn/foundations.png
+
+  passed:
+    # The check that main requires: nothing merges before the tests finish (flisk-sh/.github ADR 0014). It must run even
+    # after a failure, because GitHub counts a skipped job as passed.
+    name: CI passed
+    needs: [test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed, or was skipped on purpose
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+          done
