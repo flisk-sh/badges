@@ -622,6 +622,7 @@ const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8
 
 // The public page of one certificate. The same address, status check and rules as a badge; another look, and another claim.
 // In this order: the certificate, whether Learn confirms it, what it means, the work itself, and the way to the course.
+// The line above the certificate links to the course too: the last part is almost four screens down on a phone.
 export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = null, noindex = false, lang = "en" }) {
   const isUk = lang === "uk";
   const W = WORDS[lang];
@@ -638,7 +639,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
   const url = `${SITE}${english}`; // on the certificate and in its QR code: one address in both languages
   const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem, lang });
   const body = `
-<div class="label">${W.label} · <a href="${SITE}/">badges.flisk.si</a> · ${isUk ? `<a href="${SITE}${english}" lang="en" hreflang="en">English</a>` : `<a href="${SITE}${english}uk/" lang="uk" hreflang="uk">Українська</a>`}</div>
+<div class="label">${W.label} · <a href="${esc(kind.course)}">${W.about}</a> · <a href="${SITE}/">badges.flisk.si</a> · ${isUk ? `<a href="${SITE}${english}" lang="en" hreflang="en">English</a>` : `<a href="${SITE}${english}uk/" lang="uk" hreflang="uk">Українська</a>`}</div>
 <div class="sheet" data-private>
   ${drawing.replace("<svg ", '<svg id="sheet" ')}
   <div class="pass">
