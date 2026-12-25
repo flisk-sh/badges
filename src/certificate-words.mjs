@@ -5,6 +5,7 @@
 export const WORDS = {
   en: {
     label: "Flisk Learn certificate",
+    about: "The free course",
     kind: "CERTIFICATE OF COMPLETION",
     why: "completed the course project, a full-stack web application that runs online, and earned the certificate",
     issued: "Date of issue",
@@ -55,6 +56,7 @@ export const WORDS = {
   },
   uk: {
     label: "Сертифікат Flisk Learn",
+    about: "Безкоштовний курс",
     kind: "СЕРТИФІКАТ ПРО ЗАВЕРШЕННЯ",
     why: "за виконаний проєкт курсу: повноцінний вебзастосунок, який працює в інтернеті",
     issued: "Дата видачі",
