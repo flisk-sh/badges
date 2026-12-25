@@ -601,6 +601,14 @@ test("a certificate has a page in Ukrainian, and the two name each other", () =>
   assert.ok(!Object.keys(site).some((path) => path.endsWith("/uk/index.html") && !/N0DEREACT/.test(path)), "badges have no Ukrainian page");
 });
 
+test("the course is one click away above the certificate, in the language of the page", () => {
+  for (const [path, link] of [["", '<a href="https://learn.flisk.si/courses/node-react">The free course</a>'], ["uk/", '<a href="https://learn.flisk.si/uk/courses/node-react">Безкоштовний курс</a>']]) {
+    const page = site[`learn/N0DEREACT001/${path}index.html`];
+    const at = page.indexOf(link);
+    assert.ok(at > 0 && at < page.indexOf('<svg id="sheet"'), link);
+  }
+});
+
 test("the QR code and the address on the certificate are the same in both languages", () => {
   const en = site["learn/N0DEREACT001/index.html"], uk = site["learn/N0DEREACT001/uk/index.html"];
   const dots = (page) => page.match(/<path [^>]*d="M[^"]{900,}"/g)?.at(-1);
