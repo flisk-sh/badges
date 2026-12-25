@@ -610,7 +610,8 @@ test("the QR code and the address on the certificate are the same in both langua
 
 test("nothing on the Ukrainian page is still in English", () => {
   const uk = site["learn/N0DEREACT001/uk/index.html"];
-  const texts = uk.replace(/<(style|script)[\s\S]*?<\/\1>/g, "").replace(/<[^>]*>/g, "\n").split("\n");
+  const texts = uk.split("<").filter((piece) => !/^(?:style|script)\b/i.test(piece)).map((piece) => piece.slice(piece.indexOf(">") + 1));
+  assert.ok(texts.filter((text) => /[а-яіїєґ]{3,}/i.test(text)).length > 10);
   for (const text of texts) assert.doesNotMatch(text, /[A-Za-z]{3,} (?:[a-z]{2,}|[a-z] )/, text);
 });
 
