@@ -1,6 +1,7 @@
 // Turns the per-person records from collect.mjs into static files: one page and three
 // embeddable SVGs per person, plus a leaderboard. No client-side script, no web fonts in SVGs.
 
+import { WORDS } from "./certificate-words.mjs";
 import { beltFor, nextTier, rankName, tierFor, TIERS } from "./levels.mjs";
 import { sheet } from "./certificate-art.js";
 import { isCertificate, issueDay, KINDS, LEARN_ORIGIN, longDay } from "./learn.mjs";
@@ -200,9 +201,9 @@ footer{border-top:1px solid var(--hair);padding-top:16px;font-size:12px;color:va
 @media (max-width:560px){td+td,th+th{padding-left:8px}.stats{grid-template-columns:repeat(2,1fr)}.stats>div{border-bottom:1px solid var(--hair)}.hide-sm{display:none}}
 `;
 
-function page({ title, description, path, body, head = "", css = "", scripts = "" }) {
+function page({ title, description, path, body, head = "", css = "", scripts = "", lang = "en" }) {
   return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -384,7 +385,7 @@ export function renderSite({ people, repos, updated, seats = [], totalSeats = 10
       [
         `${SITE}/`,
         ...people.map((p) => `${SITE}/${slug(p)}/`),
-        ...learn.filter((b) => !optout.includes(b.id)).map((b) => `${SITE}/learn/${b.code}/`),
+        ...learn.filter((b) => !optout.includes(b.id)).flatMap((b) => [`${SITE}/learn/${b.code}/`, ...(isCertificate(b.badge) ? [`${SITE}/learn/${b.code}/uk/`] : [])]),
       ].join("\n") + "\n",
     CNAME: "badges.flisk.si\n",
     ".nojekyll": "",
@@ -407,7 +408,9 @@ export function renderSite({ people, repos, updated, seats = [], totalSeats = 10
   }
   for (const badge of learn) {
     const owner = people.find((p) => p.id === badge.id);
-    files[`learn/${badge.code}/index.html`] = (isCertificate(badge.badge) ? certificatePage : learnPage)(badge, { updated, learnOrigin, owner, noindex: optout.includes(badge.id) });
+    const about = { updated, learnOrigin, owner, noindex: optout.includes(badge.id) };
+    files[`learn/${badge.code}/index.html`] = (isCertificate(badge.badge) ? certificatePage : learnPage)(badge, about);
+    if (isCertificate(badge.badge)) files[`learn/${badge.code}/uk/index.html`] = certificatePage(badge, { ...about, lang: "uk" });
   }
   return files;
 }
@@ -619,102 +622,99 @@ const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8
 
 // The public page of one certificate. The same address, status check and rules as a badge; another look, and another claim.
 // In this order: the certificate, whether Learn confirms it, what it means, the work itself, and the way to the course.
-export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = null, noindex = false }) {
-  const kind = KINDS[badge.badge];
-  const path = `/learn/${badge.code}/`;
-  const checked = longDay(badge.passed);
-  const issued = issueDay(badge.passed);
+export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = null, noindex = false, lang = "en" }) {
+  const isUk = lang === "uk";
+  const W = WORDS[lang];
+  const kind = { ...KINDS[badge.badge], ...(isUk && KINDS[badge.badge].uk) };
+  const english = `/learn/${badge.code}/`;
+  const path = isUk ? `${english}uk/` : english;
+  const issued = issueDay(badge.passed, lang);
+  const checked = isUk ? issued : longDay(badge.passed);
   const login = esc(badge.login);
   const shown = badge.name ?? badge.login;
   const name = `<bdi>${esc(shown)}</bdi>`;
   const github = `https://github.com/${login}`;
   const repo = `${github}/${esc(badge.repo)}`;
-  const url = `${SITE}${path}`;
-  const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem });
-  const proof = [
-    "The public repository lists React and has a start script.",
-    `The app was online at ${esc(badge.host)}.`,
-    "The app answers with a code that Flisk Learn made for this GitHub account only.",
-    "The API gives its list to everyone, and refuses a change without the password.",
-    "The page has the Flisk Analytics tag, set for its own address.",
-  ];
-  const wrote = "Written by the holder of the GitHub account. Flisk did not check the name.";
+  const url = `${SITE}${english}`; // on the certificate and in its QR code: one address in both languages
+  const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem, lang });
   const body = `
-<div class="label">Flisk Learn certificate · <a href="${SITE}/">badges.flisk.si</a></div>
+<div class="label">${W.label} · <a href="${SITE}/">badges.flisk.si</a> · ${isUk ? `<a href="${SITE}${english}" lang="en" hreflang="en">English</a>` : `<a href="${SITE}${english}uk/" lang="uk" hreflang="uk">Українська</a>`}</div>
 <div class="sheet" data-private>
   ${drawing.replace("<svg ", '<svg id="sheet" ')}
   <div class="pass">
     <svg viewBox="0 424 872 752" aria-hidden="true"><use href="#sheet" width="2970" height="2100"/></svg>
     <div>
-      <p class="kind">CERTIFICATE OF COMPLETION</p>
+      <p class="kind">${W.kind}</p>
       <p class="who${[...shown].length > 18 ? " long" : ""}">${name}</p>
-      <p>completed the course project, a full-stack web application that runs online, and earned the certificate</p>
+      <p>${W.why}</p>
       <p class="what">${esc(kind.title)}</p>
       <p class="skills">${esc(kind.skills)}</p>
       <dl>
-        <div><dt>Date of issue</dt><dd>${esc(issued)}</dd></div>
-        <div><dt>Certificate ID</dt><dd class="cert-id">${esc(badge.code)}</dd></div>
-        <div><dt>GitHub account</dt><dd>github.com/${login}</dd></div>
+        <div><dt>${W.issued}</dt><dd>${esc(issued)}</dd></div>
+        <div><dt>${W.id}</dt><dd class="cert-id">${esc(badge.code)}</dd></div>
+        <div><dt>${W.account}</dt><dd>github.com/${login}</dd></div>
       </dl>
-      <p class="fine">Checked automatically on the live app. The work was not supervised.</p>
+      <p class="fine">${W.honest}</p>
     </div>
   </div>
-  <p class="stamp" aria-hidden="true">Not confirmed</p>
+  <p class="stamp" aria-hidden="true">${W.stamp}</p>
 </div>
 <div class="live">
   <div id="status" data-api="${esc(learnOrigin)}" data-code="${esc(badge.code)}" data-badge="${esc(badge.badge)}" data-built="${esc(updated)}" data-endless="yes">
-    <span class="pill" data-state="valid" role="status">${esc(buildWords(badge, updated))}</span>
-    <span class="note">as of ${esc(updated)}</span>
+    <span class="pill" data-state="valid" role="status">${W.valid}</span>
+    <span class="note">${W.asOf} ${esc(updated)}</span>
   </div>
-  <button class="btn" id="recheck" type="button" hidden>Check again</button>
-  <button class="btn fill" id="print" type="button" hidden>Print or save as PDF</button>
+  <button class="btn" id="recheck" type="button" hidden>${W.again}</button>
+  <button class="btn fill" id="print" type="button" hidden>${W.print}</button>
 </div>
 <section class="means" data-private>
   <div>
-    <h1>${name} deployed a Node.js and React app</h1>
-    <p>Flisk Learn opened the repository and the live app itself on ${esc(checked)}, and found the parts that the course asks for. The check is automatic.</p>
+    <h1>${W.did(name)}</h1>
+    <p>${W.checked(esc(checked))}</p>
     <div class="box">
-      <p><strong>What this shows, and what it does not</strong></p>
-      <p>This GitHub account controls a working app with these parts. Nobody watched it being built, and help from AI was allowed.</p>
-      <p>It does not show who wrote each line. Learn did not compare the app with the repository. The code is public: read it, and ask about it.</p>
+      <p><strong>${W.shows}</strong></p>
+      <p>${W.does}</p>
+      <p>${W.doesNot}</p>
     </div>
   </div>
   <dl>
-    ${badge.name ? `<dt>Name</dt><dd>${name}<small>${wrote}</small></dd>` : ""}
-    <dt>GitHub account</dt><dd><a href="${github}">${login}</a></dd>
-    <dt>Date of issue</dt><dd>${esc(issued)}<small>No end date.</small></dd>
-    <dt>Certificate ID</dt><dd><code class="cert-id">${esc(badge.code)}</code></dd>
-    <dt>The course teaches</dt><dd>${esc(kind.skills)}</dd>
-    <dt>Issued by</dt><dd>Flisk, an open-source GitHub organization<small>Version ${esc(badge.version)} of the check.</small></dd>
+    ${badge.name ? `<dt>${W.name}</dt><dd>${name}<small>${W.wrote}</small></dd>` : ""}
+    <dt>${W.account}</dt><dd><a href="${github}">${login}</a></dd>
+    <dt>${W.issued}</dt><dd>${esc(issued)}<small>${W.endless}</small></dd>
+    <dt>${W.id}</dt><dd><code class="cert-id">${esc(badge.code)}</code></dd>
+    <dt>${W.teaches}</dt><dd>${esc(kind.skills)}</dd>
+    <dt>${W.by}</dt><dd>${W.flisk}<small>${W.version(esc(badge.version))}</small></dd>
   </dl>
 </section>
 <section class="work" data-private>
-  <h2 class="big">See the work itself</h2>
-  <p class="lead">Repository <a href="${repo}">${login}/${esc(badge.repo)}</a>, app at <a href="https://${esc(badge.host)}/">${esc(badge.host)}</a>.</p>
+  <h2 class="big">${W.work}</h2>
+  <p class="lead">${W.repository} <a href="${repo}">${login}/${esc(badge.repo)}</a>, ${W.appAt} <a href="https://${esc(badge.host)}/">${esc(badge.host)}</a>.</p>
   <div class="btns">
-    <a class="btn fill" href="${repo}">See the code</a>
-    <a class="btn" href="https://${esc(badge.host)}/">Open the app</a>
+    <a class="btn fill" href="${repo}">${W.code}</a>
+    <a class="btn" href="https://${esc(badge.host)}/">${W.open}</a>
   </div>
-  <p class="label">The app sleeps when nobody uses it. Waking it can take a few minutes, and its owner may have changed or stopped it since.</p>
-  <h3>What Flisk Learn checked on ${esc(checked)}</h3>
+  <p class="label">${W.sleeps}</p>
+  <h3>${W.what(esc(checked))}</h3>
   <ul class="proof">
-    ${proof.map((text) => `<li>${TICK}<span>${text}</span></li>`).join("\n    ")}
+    ${W.proof(esc(badge.host)).map((text) => `<li>${TICK}<span>${text}</span></li>`).join("\n    ")}
   </ul>
-  ${owner ? `<p><a href="${SITE}/${esc(slug(owner))}/">Flisk contributor page of ${esc(owner.login)}</a></p>` : ""}
+  ${owner ? `<p><a href="${SITE}/${esc(slug(owner))}/">${W.contributor(esc(owner.login))}</a></p>` : ""}
 </section>
 <section class="start">
-  <h2 class="big">Make one like this</h2>
-  <p>The course goes from an empty project to a live app: Node.js, React, deploy and analytics. You make every part yourself and keep it. Sign in with GitHub to start.</p>
-  <div class="btns"><a class="btn fill" href="${esc(kind.course)}">Build yours, free</a></div>
+  <h2 class="big">${W.start}</h2>
+  <p>${W.course}</p>
+  <div class="btns"><a class="btn fill" href="${esc(kind.course)}">${W.build}</a></div>
 </section>
-${statusNote(updated)}
-<footer>${PRIVACY} <a href="https://github.com/flisk-sh/badges/blob/main/PRIVACY.md">Privacy</a>. <a href="https://github.com/flisk-sh/badges">Source</a>.</footer>`;
+<p class="label">${W.status(esc(updated))}</p>
+<footer>${W.font} <a href="https://github.com/flisk-sh/badges/blob/main/PRIVACY.md">${W.privacy}</a>. <a href="https://github.com/flisk-sh/badges">${W.source}</a>.</footer>`;
+  const alternates = [["en", english], ["uk", `${english}uk/`], ["x-default", english]].map(([code, to]) => `<link rel="alternate" hreflang="${code}" href="${SITE}${to}">\n`).join("");
   return page({
-    title: `${shown} deployed a Node.js and React app`,
-    description: `${kind.title}. Flisk Learn opened the live app and checked it on ${checked}. Not supervised.${badge.name ? ` GitHub account: ${badge.login}, whose holder wrote the name.` : ""}`,
+    title: W.did(shown),
+    description: W.description(kind.title, checked, badge.name && badge.login),
     path,
     body,
-    head: shareHead({ path, image: kind.image, alt: `Certificate: ${kind.title}. ${kind.summary}.`, noindex }),
+    head: shareHead({ path, image: kind.image, alt: W.picture(kind.title, kind.summary), noindex }) + alternates,
+    lang,
     css: LEARN_CSS + CERT_CSS,
     scripts: `<script src="/learn/status.js" defer></script>\n`,
   }).replace("<body>", '<body data-state="valid">');

@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { aggregate, attachSeats } from "../src/collect.mjs";
 import { sheet } from "../src/certificate-art.js";
+import { WORDS } from "../src/certificate-words.mjs";
 import { goodName, KINDS, LearnListError, parseList, readList } from "../src/learn.mjs";
 import { qrModules } from "../src/qr.js";
 import { certificatePage, learnPage, renderSite } from "../src/render.mjs";
@@ -584,4 +585,49 @@ test("PRIVACY.md says what a certificate page shows and how to take it down", ()
   const text = readFileSync(here("../PRIVACY.md"), "utf8").replace(/\s+/g, " ");
   for (const must of ["Make public", "Make private", "the name of the repository", "the address of the app", "the name the person typed", "never a score", "withdrawn", "without cookies"]) assert.ok(text.includes(must), must);
   assert.match(readFileSync(here("../README.md"), "utf8"), /\(PRIVACY\.md\)/);
+});
+
+// ---- a certificate in Ukrainian (ADR 0025 in flisk-sh/learn) ----
+
+test("a certificate has a page in Ukrainian, and the two name each other", () => {
+  const en = site["learn/N0DEREACT001/index.html"], uk = site["learn/N0DEREACT001/uk/index.html"];
+  assert.match(uk, /<html lang="uk">/);
+  assert.match(uk, /<link rel="canonical" href="https:\/\/badges\.flisk\.si\/learn\/N0DEREACT001\/uk\/">/);
+  assert.match(uk, /<a href="https:\/\/badges\.flisk\.si\/learn\/N0DEREACT001\/" lang="en" hreflang="en">English<\/a>/);
+  assert.match(en, /<a href="https:\/\/badges\.flisk\.si\/learn\/N0DEREACT001\/uk\/" lang="uk" hreflang="uk">Українська<\/a>/);
+  for (const page of [en, uk]) assert.equal(page.match(/rel="alternate" hreflang/g).length, 3);
+  assert.match(uk, /23 грудня 2026 р\./);
+  assert.match(site["sitemap.txt"], /N0DEREACT001\/uk\/\n/);
+  assert.ok(!Object.keys(site).some((path) => path.endsWith("/uk/index.html") && !/N0DEREACT/.test(path)), "badges have no Ukrainian page");
+});
+
+test("the QR code and the address on the certificate are the same in both languages", () => {
+  const en = site["learn/N0DEREACT001/index.html"], uk = site["learn/N0DEREACT001/uk/index.html"];
+  const dots = (page) => page.match(/<path [^>]*d="M[^"]{900,}"/g)?.at(-1);
+  assert.ok(uk.includes("badges.flisk.si/learn/N0DEREACT001/</text>"));
+  assert.equal(dots(uk), dots(en));
+});
+
+test("nothing on the Ukrainian page is still in English", () => {
+  const uk = site["learn/N0DEREACT001/uk/index.html"];
+  const texts = uk.replace(/<(style|script)[\s\S]*?<\/\1>/g, "").replace(/<[^>]*>/g, "\n").split("\n");
+  for (const text of texts) assert.doesNotMatch(text, /[A-Za-z]{3,} (?:[a-z]{2,}|[a-z] )/, text);
+});
+
+test("both languages have every sentence, and the script has Ukrainian words that never say too much", () => {
+  assert.deepEqual(Object.keys(WORDS.uk), Object.keys(WORDS.en));
+  const say = (state) => status.words({ state }, UPDATED, true, "uk");
+  assert.equal(say("valid"), "Підтверджено Flisk Learn");
+  assert.match(say("withdrawn"), /^Відкликано/);
+  assert.match(say("unknown"), /^Зараз не вдалося перевірити/);
+  // An answer that a certificate cannot have is not a confirmation.
+  assert.match(status.words({ state: "expired", validUntil: "2026-01-01T00:00:00Z" }, UPDATED, true, "uk"), /^Зараз не вдалося перевірити/);
+});
+
+test("the script speaks the language of the page", async () => {
+  const page = fakePage(json(200, { status: "valid", badge: "node-react", passed: "2026-12-23T09:30:00Z" }), { "data-badge": "node-react", "data-endless": "yes" });
+  page.doc.documentElement = { lang: "uk" };
+  page.run();
+  await settle();
+  assert.equal(page.pill.textContent, "Підтверджено Flisk Learn");
 });

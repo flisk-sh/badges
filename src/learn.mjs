@@ -19,6 +19,13 @@ export const KINDS = {
     // What the course teaches and what stands on the emblem. The same words as in flisk-sh/learn, so both draw the same certificate.
     skills: "Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics",
     emblem: { lines: ["Node.js", "and React"], ribbon: "VERIFIED PROJECT" },
+    // The same in Ukrainian (ADR 0025 there), for /learn/<code>/uk/.
+    uk: {
+      title: "Node.js і React на Flisk",
+      course: "https://learn.flisk.si/uk/courses/node-react",
+      skills: "Node.js  ·  Express  ·  React  ·  REST API  ·  Тестування  ·  Деплой  ·  Аналітика",
+      emblem: { lines: ["Node.js", "і React"], ribbon: "ПЕРЕВІРЕНИЙ ПРОЄКТ" },
+    },
   },
 };
 
@@ -134,8 +141,10 @@ export function longDay(iso) {
 }
 
 const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-// "December 23, 2026", in UTC, as it stands on the certificate.
-export function issueDay(iso) {
+const UK_MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
+// "December 23, 2026" or "23 грудня 2026 р.", in UTC, as it stands on the certificate.
+export function issueDay(iso, lang = "en") {
   const d = new Date(iso);
+  if (lang === "uk") return `${d.getUTCDate()} ${UK_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} р.`;
   return `${FULL_MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }

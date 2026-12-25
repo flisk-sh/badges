@@ -24,8 +24,17 @@
     return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
   }
 
+  // The same for a certificate in Ukrainian. Only certificates have a Ukrainian page, and they have no end date.
+  function ukrainian(result, builtAt) {
+    if (result.state === "valid" && !result.validUntil) return "Підтверджено Flisk Learn";
+    if (result.state === "withdrawn") return "Відкликано. Цей сертифікат приватний, його прибрали або його ніколи не було.";
+    if (result.state === "checking") return "Запитуємо Flisk Learn\u2026";
+    return "Зараз не вдалося перевірити. Сторінка показує лише те, що було відомо під час її збірки (" + builtAt + ").";
+  }
+
   // The words for each state. None of the "could not check" words may say the badge is good.
-  function words(result, builtAt, endless) {
+  function words(result, builtAt, endless, lang) {
+    if (lang === "uk") return ukrainian(result, builtAt);
     if (result.state === "valid" && !result.validUntil) return "Confirmed by Flisk Learn";
     if (result.state === "valid") return "Valid until " + longDay(result.validUntil);
     if (result.state === "expired") return "Expired on " + longDay(result.validUntil);
@@ -49,14 +58,15 @@
     var badge = box.getAttribute("data-badge");
     var builtAt = box.getAttribute("data-built");
     var endless = box.getAttribute("data-endless") === "yes";
+    var lang = doc.documentElement && doc.documentElement.lang;
 
     function show(result, extra) {
       pill.setAttribute("data-state", result.state);
-      pill.textContent = words(result, builtAt, endless);
+      pill.textContent = words(result, builtAt, endless, lang);
       note.textContent = extra || "";
       doc.body.setAttribute("data-state", result.state);
       for (var i = 0; i < privateParts.length; i++) privateParts[i].hidden = result.state === "withdrawn";
-      doc.title = result.state === "withdrawn" ? "Withdrawn \u00b7 Flisk badges" : title; // the title has the name too
+      doc.title = result.state === "withdrawn" ? (lang === "uk" ? "Відкликано" : "Withdrawn") + " \u00b7 Flisk badges" : title; // the title has the name too
       if (print) {
         print.disabled = result.state === "checking";
         print.hidden = result.state !== "valid" && result.state !== "checking";
@@ -72,7 +82,7 @@
         clearTimeout(timer);
         if (button) button.disabled = false;
         var at = new Date().toISOString().slice(11, 16) + " UTC";
-        show(result, result.state === "unknown" ? "" : "Asked Flisk Learn at " + at + ".");
+        show(result, result.state === "unknown" ? "" : (lang === "uk" ? "Flisk Learn відповів о " : "Asked Flisk Learn at ") + at + ".");
       };
       try {
         fetchFn(api + "/api/badge/" + encodeURIComponent(code), { credentials: "omit", signal: control ? control.signal : undefined })
