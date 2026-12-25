@@ -10,6 +10,8 @@ export const KINDS = {
     title: "Flisk Foundations",
     summary: "Passed the exam on the whole Flisk ecosystem",
     image: "foundations.png",
+    // For /learn/<code>/uk/ (ADR 0029 in flisk-sh/learn). The title is a name, so it stays.
+    uk: { summary: "складено іспит про всю екосистему Flisk" },
   },
   "node-react": {
     title: "Node.js and React on Flisk",

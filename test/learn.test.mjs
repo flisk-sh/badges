@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { aggregate, attachSeats } from "../src/collect.mjs";
 import { sheet } from "../src/certificate-art.js";
+import { BADGE_WORDS } from "../src/badge-words.mjs";
 import { WORDS } from "../src/certificate-words.mjs";
 import { goodName, KINDS, LearnListError, parseList, readList } from "../src/learn.mjs";
 import { qrModules } from "../src/qr.js";
@@ -598,7 +599,6 @@ test("a certificate has a page in Ukrainian, and the two name each other", () =>
   for (const page of [en, uk]) assert.equal(page.match(/rel="alternate" hreflang/g).length, 3);
   assert.match(uk, /23 грудня 2026 р\./);
   assert.match(site["sitemap.txt"], /N0DEREACT001\/uk\/\n/);
-  assert.ok(!Object.keys(site).some((path) => path.endsWith("/uk/index.html") && !/N0DEREACT/.test(path)), "badges have no Ukrainian page");
 });
 
 test("the course is one click away above the certificate, in the language of the page", () => {
@@ -639,4 +639,36 @@ test("the script speaks the language of the page", async () => {
   page.run();
   await settle();
   assert.equal(page.pill.textContent, "Підтверджено Flisk Learn");
+});
+
+// ---- an exam badge in Ukrainian (ADR 0029 in flisk-sh/learn) ----
+
+const BADGE = Object.keys(site).find((path) => /^learn\/[^/]+\/uk\/index\.html$/.test(path) && !path.includes("N0DEREACT"));
+
+test("an exam badge has a page in Ukrainian, and the two name each other", () => {
+  const code = BADGE.split("/")[1];
+  const en = site[`learn/${code}/index.html`], uk = site[BADGE];
+  assert.match(uk, /<html lang="uk">/);
+  assert.ok(uk.includes(`<link rel="canonical" href="https://badges.flisk.si/learn/${code}/uk/">`));
+  assert.ok(uk.includes(`<a href="https://badges.flisk.si/learn/${code}/" lang="en" hreflang="en">English</a>`));
+  assert.ok(en.includes(`<a href="https://badges.flisk.si/learn/${code}/uk/" lang="uk" hreflang="uk">Українська</a>`));
+  for (const page of [en, uk]) assert.equal(page.match(/rel="alternate" hreflang/g).length, 3);
+  assert.ok(site["sitemap.txt"].includes(`/learn/${code}/uk/\n`));
+  assert.match(uk, /без нагляду/);
+});
+
+test("nothing on the Ukrainian page of a badge is still in English", () => {
+  const texts = site[BADGE].split("<").filter((piece) => !/^(?:style|script)\b/i.test(piece)).map((piece) => piece.slice(piece.indexOf(">") + 1));
+  assert.ok(texts.filter((text) => /[а-яіїєґ]{3,}/i.test(text)).length > 10);
+  for (const text of texts) assert.doesNotMatch(text, /[A-Za-z]{3,} (?:[a-z]{2,}|[a-z] )/, text);
+  assert.deepEqual(Object.keys(BADGE_WORDS.uk), Object.keys(BADGE_WORDS.en));
+  for (const [kind, about] of Object.entries(KINDS)) assert.ok(about.uk, kind);
+});
+
+test("the script says in Ukrainian until when a badge is good, and never says it when it could not check", () => {
+  const say = (state) => status.words({ state, validUntil: "2027-12-23T09:30:00Z" }, UPDATED, false, "uk");
+  assert.equal(say("valid"), "Дійсний до 23 грудня 2027 р.");
+  assert.equal(say("expired"), "Термін дії минув 23 грудня 2027 р.");
+  assert.match(say("withdrawn"), /^Відкликано\. Цей бейдж/);
+  assert.match(say("unknown"), /^Зараз не вдалося перевірити/);
 });
