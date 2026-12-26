@@ -1,12 +1,13 @@
 // The words of a certificate page in each language (ADR 0025 in flisk-sh/learn). Text only: src/render.mjs escapes it.
 // The words on the certificate itself are in src/certificate-art.js, which comes from Learn.
+// LABS has what differs when the certificate is for the lab steps of a course (ADR 0031 there).
 // Ukrainian says "ти" to the learner and avoids verbs that tell whether somebody is a man or a woman.
 
 export const WORDS = {
   en: {
-    label: "Flisk Learn certificate",
+    label: "Flisk Learn course certificate",
     about: "The free course",
-    kind: "CERTIFICATE OF COMPLETION",
+    kind: "COURSE CERTIFICATE",
     why: "completed the course project, a full-stack web application that runs online, and earned the certificate",
     issued: "Date of issue",
     id: "Certificate ID",
@@ -22,6 +23,8 @@ export const WORDS = {
     shows: "What this shows, and what it does not",
     does: "This GitHub account controls a working app with these parts. Nobody watched it being built, and help from AI was allowed.",
     doesNot: "It does not show who wrote each line. Learn did not compare the app with the repository. The code is public: read it, and ask about it.",
+    level: "This is a course certificate. The Flisk certification is a separate exam:",
+    exam: "https://learn.flisk.si/certification",
     name: "Name",
     wrote: "Written by the holder of the GitHub account. Flisk did not check the name.",
     endless: "No end date.",
@@ -52,12 +55,12 @@ export const WORDS = {
     privacy: "Privacy",
     source: "Source",
     description: (title, day, login) => `${title}. Flisk Learn opened the live app and checked it on ${day}. Not supervised.${login ? ` GitHub account: ${login}, whose holder wrote the name.` : ""}`,
-    picture: (title, summary) => `Certificate: ${title}. ${summary}.`,
+    picture: (title, summary) => `Course certificate: ${title}. ${summary}.`,
   },
   uk: {
-    label: "Сертифікат Flisk Learn",
+    label: "Сертифікат курсу Flisk Learn",
     about: "Безкоштовний курс",
-    kind: "СЕРТИФІКАТ ПРО ЗАВЕРШЕННЯ",
+    kind: "СЕРТИФІКАТ КУРСУ",
     why: "за виконаний проєкт курсу: повноцінний вебзастосунок, який працює в інтернеті",
     issued: "Дата видачі",
     id: "Номер сертифіката",
@@ -73,6 +76,8 @@ export const WORDS = {
     shows: "Що це доводить, а що ні",
     does: "Власник цього акаунта GitHub керує застосунком, який працює і має всі ці частини. За роботою ніхто не наглядав, і допомога ШІ була дозволена.",
     doesNot: "Сертифікат не показує, хто написав кожен рядок. Learn не порівнював застосунок із репозиторієм. Код публічний: прочитай його й постав запитання.",
+    level: "Це сертифікат курсу. Сертифікація Flisk: окремий іспит",
+    exam: "https://learn.flisk.si/uk/certification",
     name: "Ім’я",
     wrote: "Ім’я вказав власник акаунта GitHub. Flisk його не перевіряв.",
     endless: "Без кінцевої дати.",
@@ -103,6 +108,39 @@ export const WORDS = {
     privacy: "Приватність (англійською)",
     source: "Код",
     description: (title, day, login) => `${title}. Flisk Learn відкрив живий застосунок і перевірив його ${day}. Без нагляду.${login ? ` Акаунт GitHub: ${login}, ім’я вказав його власник.` : ""}`,
-    picture: (title) => `Сертифікат: ${title}.`,
+    picture: (title) => `Сертифікат курсу: ${title}.`,
   },
+};
+
+export const LABS = {
+  en: ({ checked, own }) => ({
+    why: "passed the lab steps of the course that Flisk Learn checks with a command, and earned the certificate",
+    honest: `${own ? `${checked} of ${checked + own} lab steps were checked by a command. The other ${own} were not checked.` : `All ${checked} lab steps were checked by a command.`} The work was not supervised.`,
+    did: (name, title) => `${name} passed the ${own ? "checked lab steps" : "labs"} of the course ${title}`,
+    checked: (day) => `Flisk Learn ran a command for each of ${checked} lab steps on the learner's computer, and saw every one pass. The last one passed on ${day}.`,
+    does: "The person with this GitHub account did the steps on a real computer until the checks passed. Nobody watched, and help from AI was allowed.",
+    doesNot: `${own ? `${own} more lab steps run on the learner's own computer. Flisk Learn cannot see them, so it does not say that they were done. ` : ""}It does not show who typed each command.`,
+    work: "See the labs",
+    lead: "The labs are open to read. Each step shows the command that checks it.",
+    open: "Open the course",
+    start: "Get one like this",
+    course: "The course is free. You do the labs on a real computer, and Flisk Learn checks the steps. Sign in with GitHub to start.",
+    build: "Start the course, free",
+    description: (title, day, login) => `${title}. Flisk Learn checked ${own ? `${checked} of ${checked + own}` : `all ${checked}`} lab steps with a command, the last one on ${day}. Not supervised.${login ? ` GitHub account: ${login}, whose holder wrote the name.` : ""}`,
+  }),
+  uk: ({ checked, own }) => ({
+    why: "за виконані кроки лаб цього курсу, які Flisk Learn перевіряє командою",
+    honest: `${own ? `Кроків лаб перевірено командою: ${checked} з ${checked + own}. Не перевірено: ${own}.` : `Усі кроки лаб (${checked}) перевірено командою.`} Робота виконувалася без нагляду.`,
+    did: (name, title) => `${name}: пройдено ${own ? "перевірені кроки лаб" : "лаби"} курсу «${title}»`,
+    checked: (day) => `Flisk Learn перевірив командою кроки лаб на комп’ютері учня (їх ${checked}), і кожна перевірка пройшла. Останню пройдено ${day}`,
+    does: "Власник цього акаунта GitHub виконував кроки на справжньому комп’ютері, доки перевірки не пройшли. За роботою ніхто не наглядав, і допомога ШІ була дозволена.",
+    doesNot: `${own ? `Є ще кроки, які виконують на власному комп’ютері (їх ${own}). Flisk Learn їх не бачить, тож не каже, що їх зроблено. ` : ""}Сертифікат не показує, хто вводив кожну команду.`,
+    work: "Подивись на лаби",
+    lead: "Лаби можна читати без входу. Біля кожного кроку є команда, яка його перевіряє.",
+    open: "Відкрити курс",
+    start: "Отримай такий самий",
+    course: "Курс безкоштовний. Лаби виконуєш на справжньому комп’ютері, а Flisk Learn перевіряє кроки. Щоб почати, увійди через GitHub.",
+    build: "Почати курс, безкоштовно",
+    description: (title, day, login) => `${title}. Кроків лаб перевірено командою: ${checked}${own ? ` з ${checked + own}` : ""}, останній ${day} Без нагляду.${login ? ` Акаунт GitHub: ${login}, ім’я вказав його власник.` : ""}`,
+  }),
 };

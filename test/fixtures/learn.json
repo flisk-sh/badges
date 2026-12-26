@@ -8,6 +8,8 @@
   ],
   "certificates": [
     {"code": "N0DEREACT001", "login": "ada-renamed", "id": 101, "badge": "node-react", "passed": "2026-12-23T09:30:00Z", "version": "1", "repo": "job-tracker", "host": "job-tracker-ada-renamed.app.flisk.si", "score": 970213},
-    {"code": "N0DEREACT002", "login": "a-very-long-github-name-that-fills-it-x", "id": 707, "name": "Олександра Христофоренко-Кучеренко", "badge": "node-react", "passed": "2026-12-23T09:30:00Z", "version": "1", "repo": "my_job.tracker", "host": "my-job-tracker-a-very-long-github-name-t.app.flisk.si"}
+    {"code": "N0DEREACT002", "login": "a-very-long-github-name-that-fills-it-x", "id": 707, "name": "Олександра Христофоренко-Кучеренко", "badge": "node-react", "passed": "2026-12-23T09:30:00Z", "version": "1", "repo": "my_job.tracker", "host": "my-job-tracker-a-very-long-github-name-t.app.flisk.si"},
+    {"code": "1ABSMXED0001", "login": "ada-renamed", "id": 101, "name": "Ada Example", "badge": "knowledge", "passed": "2026-12-26T09:30:00Z", "version": "1", "checked": 10, "own": 10, "score": 970213},
+    {"code": "1ABSA110001X", "login": "linus-example", "id": 404, "badge": "models", "passed": "2026-12-26T10:30:00Z", "version": "1", "checked": 19, "own": 0}
   ]
 }
