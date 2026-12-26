@@ -4,7 +4,12 @@
 
 export const LEARN_ORIGIN = "https://learn.flisk.si";
 
-// One entry per kind. A kind with a `course` is a certificate for a finished project: it has a repository and an app, and no end date.
+// For the picture of a link, which cannot know how many steps were checked for one person.
+const LABS_SUMMARY = { en: "Passed the lab steps that Flisk Learn checks with a command", uk: "виконано кроки лаб, які Flisk Learn перевіряє командою" };
+
+// One entry per kind. A kind with a `course` is a course certificate, which has no end date. By default it is for a finished project and
+// has a repository and an app. With `work: "labs"` (ADR 0031 in flisk-sh/learn) it is for lab steps, and has how many were checked and how
+// many were not. The words are the same as in flisk-sh/learn (LOOK in web/certificate.js), so both draw the same certificate.
 export const KINDS = {
   foundations: {
     title: "Flisk Foundations",
@@ -18,15 +23,159 @@ export const KINDS = {
     summary: "Deployed a working app: an API, a React page, a password, analytics",
     image: "node-react.png",
     course: "https://learn.flisk.si/courses/node-react",
-    // What the course teaches and what stands on the emblem. The same words as in flisk-sh/learn, so both draw the same certificate.
+    // What the course teaches and what stands on the emblem.
     skills: "Node.js  ·  Express  ·  React  ·  REST API  ·  Testing  ·  Deployment  ·  Analytics",
-    emblem: { lines: ["Node.js", "and React"], ribbon: "VERIFIED PROJECT" },
+    emblem: { lines: ["Node.js", "and React"], ribbon: "PROJECT CHECKED" },
     // The same in Ukrainian (ADR 0025 there), for /learn/<code>/uk/.
     uk: {
       title: "Node.js і React на Flisk",
       course: "https://learn.flisk.si/uk/courses/node-react",
       skills: "Node.js  ·  Express  ·  React  ·  REST API  ·  Тестування  ·  Деплой  ·  Аналітика",
-      emblem: { lines: ["Node.js", "і React"], ribbon: "ПЕРЕВІРЕНИЙ ПРОЄКТ" },
+      emblem: { lines: ["Node.js", "і React"], ribbon: "ПРОЄКТ ПЕРЕВІРЕНО" },
+    },
+  },
+  "first-code": {
+    work: "labs",
+    title: "First Program in JavaScript",
+    summary: LABS_SUMMARY.en,
+    image: "first-code.png",
+    course: "https://learn.flisk.si/courses/first-code",
+    skills: "Terminal  ·  JavaScript  ·  Web page  ·  Checking AI answers",
+    emblem: { lines: ["First", "program"], ribbon: "LABS PASSED" },
+    uk: {
+      title: "Перша програма на JavaScript",
+      summary: LABS_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/first-code",
+      skills: "Термінал  ·  JavaScript  ·  Вебсторінка  ·  Перевірка відповідей AI",
+      emblem: { lines: ["Перша", "програма"], ribbon: "ЛАБИ ПРОЙДЕНО" },
+    },
+  },
+  run: {
+    work: "labs",
+    title: "Run an App with Flisk",
+    summary: LABS_SUMMARY.en,
+    image: "run.png",
+    course: "https://learn.flisk.si/courses/run",
+    skills: "Flisk CLI  ·  Project setup  ·  Services  ·  Logs  ·  Restarts",
+    emblem: { lines: ["Run an app", "with Flisk"], ribbon: "LABS PASSED" },
+    uk: {
+      title: "Запуск застосунку з Flisk",
+      summary: LABS_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/run",
+      skills: "Flisk CLI  ·  Створення проєкту  ·  Сервіси  ·  Логи  ·  Перезапуск",
+      emblem: { lines: ["Запуск", "з Flisk"], ribbon: "ЛАБИ ПРОЙДЕНО" },
+    },
+  },
+  platform: {
+    work: "labs",
+    title: "A Client Website on Flisk",
+    summary: LABS_SUMMARY.en,
+    image: "platform.png",
+    course: "https://learn.flisk.si/courses/platform",
+    skills: "Website  ·  Node.js  ·  AI receptionist  ·  Deployment  ·  Launch",
+    emblem: { lines: ["Client", "website"], ribbon: "LABS PASSED" },
+    uk: {
+      title: "Сайт для клієнта на Flisk",
+      summary: LABS_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/platform",
+      skills: "Вебсайт  ·  Node.js  ·  AI-адміністратор  ·  Деплой  ·  Запуск",
+      emblem: { lines: ["Сайт для", "клієнта"], ribbon: "ЛАБИ ПРОЙДЕНО" },
+    },
+  },
+  sandboxes: {
+    work: "labs",
+    title: "Sandboxes for Agents",
+    summary: LABS_SUMMARY.en,
+    image: "sandboxes.png",
+    course: "https://learn.flisk.si/courses/sandboxes",
+    skills: "Sandboxes  ·  E2B  ·  Fleet providers  ·  Host",
+    emblem: { lines: ["Agent", "sandboxes"], ribbon: "LABS PASSED" },
+    uk: {
+      title: "Пісочниці для агентів",
+      summary: LABS_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/sandboxes",
+      skills: "Пісочниці  ·  E2B  ·  Провайдери Fleet  ·  Host",
+      emblem: { lines: ["Пісочниці", "для агентів"], ribbon: "ЛАБИ ПРОЙДЕНО" },
+    },
+  },
+  models: {
+    work: "labs",
+    title: "Working with AI Models",
+    summary: LABS_SUMMARY.en,
+    image: "models.png",
+    course: "https://learn.flisk.si/courses/models",
+    skills: "Local models  ·  Chat API  ·  Model comparison  ·  Tool calls  ·  Structured output",
+    emblem: { lines: ["AI", "models"], ribbon: "LABS PASSED" },
+    uk: {
+      title: "Робота з моделями AI",
+      summary: LABS_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/models",
+      skills: "Локальні моделі  ·  Chat API  ·  Порівняння моделей  ·  Виклик інструментів  ·  Структуровані відповіді",
+      emblem: { lines: ["Моделі", "AI"], ribbon: "ЛАБИ ПРОЙДЕНО" },
+    },
+  },
+  knowledge: {
+    work: "labs",
+    title: "Knowledge for AI Assistants",
+    summary: LABS_SUMMARY.en,
+    image: "knowledge.png",
+    course: "https://learn.flisk.si/courses/knowledge",
+    skills: "Embeddings  ·  RAG  ·  Evals  ·  Datasets  ·  Fine-tuning",
+    emblem: { lines: ["AI", "knowledge"], ribbon: "LABS PASSED" },
+    uk: {
+      title: "Знання для AI-асистентів",
+      summary: LABS_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/knowledge",
+      skills: "Ембединги  ·  RAG  ·  Оцінювання  ·  Набори даних  ·  Донавчання",
+      emblem: { lines: ["Знання", "для AI"], ribbon: "ЛАБИ ПРОЙДЕНО" },
+    },
+  },
+  harness: {
+    work: "labs",
+    title: "The Agent Harness",
+    summary: LABS_SUMMARY.en,
+    image: "harness.png",
+    course: "https://learn.flisk.si/courses/harness",
+    skills: "Permissions  ·  Budgets  ·  MCP servers  ·  Hardening  ·  Open-weight models",
+    emblem: { lines: ["Agent", "harness"], ribbon: "LABS PASSED" },
+    uk: {
+      title: "Обв’язка для агента",
+      summary: LABS_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/harness",
+      skills: "Дозволи  ·  Бюджети  ·  Сервери MCP  ·  Захист  ·  Відкриті моделі",
+      emblem: { lines: ["Обв’язка", "агента"], ribbon: "ЛАБИ ПРОЙДЕНО" },
+    },
+  },
+  reliable: {
+    work: "labs",
+    title: "Reliable AI Systems",
+    summary: LABS_SUMMARY.en,
+    image: "reliable.png",
+    course: "https://learn.flisk.si/courses/reliable",
+    skills: "LLM judges  ·  Tracing  ·  Memory  ·  Durable flows  ·  Parallel work",
+    emblem: { lines: ["Reliable", "AI"], ribbon: "LABS PASSED" },
+    uk: {
+      title: "Надійні AI-системи",
+      summary: LABS_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/reliable",
+      skills: "LLM-судді  ·  Трасування  ·  Пам’ять  ·  Стійкі процеси  ·  Паралельна робота",
+      emblem: { lines: ["Надійний", "AI"], ribbon: "ЛАБИ ПРОЙДЕНО" },
+    },
+  },
+  deliver: {
+    work: "labs",
+    title: "AI for a Customer",
+    summary: LABS_SUMMARY.en,
+    image: "deliver.png",
+    course: "https://learn.flisk.si/courses/deliver",
+    skills: "Discovery  ·  Security  ·  Tool policy  ·  Deployment  ·  Handover",
+    emblem: { lines: ["AI for a", "customer"], ribbon: "LABS PASSED" },
+    uk: {
+      title: "AI для замовника",
+      summary: LABS_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/deliver",
+      skills: "Аналіз потреб  ·  Безпека  ·  Правила для інструментів  ·  Деплой  ·  Передача",
+      emblem: { lines: ["AI для", "замовника"], ribbon: "ЛАБИ ПРОЙДЕНО" },
     },
   },
 };
@@ -50,6 +199,9 @@ export function goodName(name) {
   return length >= 2 && length <= 60 && /^[\p{L}\p{M}.'’-]+(?: [\p{L}\p{M}.'’-]+)*$/u.test(name) && /\p{L}/u.test(name) && !/\p{Default_Ignorable_Code_Point}|^\p{M}|\.\p{L}\p{M}*\p{L}|(?:[\p{Mn}\p{Me}]\p{Mc}*){5}/u.test(name);
 }
 
+// How many lab steps a certificate can name. No course has near as many.
+const COUNT = (n, least) => Number.isSafeInteger(n) && n >= least && n <= 999;
+
 export const isCertificate = (kind) => Boolean(KINDS[kind]?.course);
 
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -71,7 +223,7 @@ export function parseList(body, { warn = () => {} } = {}) {
   const read = (list) => (entry, index) => {
     const where = `${list}[${index}]`;
     if (!isPlain(entry)) throw new LearnListError(`${where} is not an object`);
-    const { code, login, id, badge, passed, validUntil, version, repo, host, name } = entry;
+    const { code, login, id, badge, passed, validUntil, version, repo, host, checked, own, name } = entry;
     if (typeof code !== "string" || !CODE.test(code)) throw new LearnListError(`${where}.code is not 12 Crockford base32 characters`);
     if (seen.has(code)) throw new LearnListError(`${where}.code ${code} appears twice`);
     seen.add(code);
@@ -87,11 +239,14 @@ export function parseList(body, { warn = () => {} } = {}) {
     // Only the fields named here are kept. Anything else Learn adds is dropped, so it can never reach a page.
     if (isCertificate(badge)) {
       if (validUntil !== undefined) throw new LearnListError(`${where}.validUntil (${code}) is there, but a certificate has no end date`);
-      if (typeof repo !== "string" || !REPO.test(repo)) throw new LearnListError(`${where}.repo (${code}) is not a repository name`);
-      if (typeof host !== "string" || !HOST.test(host)) throw new LearnListError(`${where}.host (${code}) is not an address under app.flisk.si`);
+      const labs = KINDS[badge].work === "labs";
+      if (labs && !COUNT(checked, 1)) throw new LearnListError(`${where}.checked (${code}) is not a number of lab steps`);
+      if (labs && !COUNT(own, 0)) throw new LearnListError(`${where}.own (${code}) is not a number of lab steps`);
+      if (!labs && (typeof repo !== "string" || !REPO.test(repo))) throw new LearnListError(`${where}.repo (${code}) is not a repository name`);
+      if (!labs && (typeof host !== "string" || !HOST.test(host))) throw new LearnListError(`${where}.host (${code}) is not an address under app.flisk.si`);
       const named = goodName(name);
       if (name !== undefined && name !== null && !named) warn(`${where}.name (${code}) breaks the rules for a name, so the page shows the GitHub login.`);
-      badges.push({ code, login, id, badge, passed, version, repo, host, ...(named && { name }) });
+      badges.push({ code, login, id, badge, passed, version, ...(labs ? { checked, own } : { repo, host }), ...(named && { name }) });
       return;
     }
     if (!(time(validUntil) > time(passed))) throw new LearnListError(`${where}.validUntil (${code}) is not an ISO 8601 UTC time after passed`);

@@ -8,8 +8,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { aggregate, attachSeats } from "../src/collect.mjs";
 import { sheet } from "../src/certificate-art.js";
 import { BADGE_WORDS } from "../src/badge-words.mjs";
-import { WORDS } from "../src/certificate-words.mjs";
-import { goodName, KINDS, LearnListError, parseList, readList } from "../src/learn.mjs";
+import { LABS, WORDS } from "../src/certificate-words.mjs";
+import { goodName, isCertificate, KINDS, LearnListError, parseList, readList } from "../src/learn.mjs";
 import { qrModules } from "../src/qr.js";
 import { certificatePage, learnPage, renderSite } from "../src/render.mjs";
 import { answer, serve } from "../tools/learn-stand-in.mjs";
@@ -35,7 +35,7 @@ const one = (patch) => ({ badges: [{ ...good, ...patch }] });
 // ---- the list ----
 
 test("a good list is read and extra fields such as a score are dropped", () => {
-  assert.equal(badges.length, 7);
+  assert.equal(badges.length, 9);
   assert.deepEqual(Object.keys(badges[4]).sort(), ["badge", "code", "id", "login", "passed", "validUntil", "version"]);
   assert.ok(!JSON.stringify(site).includes("970213"), "no score anywhere") // a number that the drawing of the certificate cannot have;
 });
@@ -84,7 +84,7 @@ const noSleep = { sleep: async () => {} };
 
 test("readList reads a 200 answer", async () => {
   const result = await readList({ fetch: reply(200, JSON.stringify(list)), ...noSleep });
-  assert.equal(result.badges.length, 7);
+  assert.equal(result.badges.length, 9);
 });
 
 test("readList asks the public list route", async () => {
@@ -536,9 +536,9 @@ test("the page has the drawing of the certificate, in the order a hiring manager
 });
 
 test("the committed preview picture is what the tool draws now, and has no name", () => {
+  for (const kind of Object.keys(KINDS).filter(isCertificate)) assert.equal(readFileSync(here(`../assets/learn-${kind}.svg`), "utf8"), previewSvg(kind), "run: node tools/preview-picture.mjs");
   const svg = readFileSync(here("../assets/learn-node-react.svg"), "utf8");
-  assert.equal(svg, previewSvg("node-react"), "run: node tools/preview-picture.mjs");
-  for (const words of ["CERTIFICATE OF COMPLETION", "Node.js and React", "on Flisk", "VERIFIED PROJECT", "Analytics"]) assert.ok(svg.includes(words), words);
+  for (const words of ["COURSE CERTIFICATE", "Node.js and React", "on Flisk", "PROJECT CHECKED", "Analytics"]) assert.ok(svg.includes(words), words);
   assert.doesNotMatch(svg, />github\.com/, "no account on it");
 });
 
@@ -588,6 +588,38 @@ test("PRIVACY.md says what a certificate page shows and how to take it down", ()
   assert.match(readFileSync(here("../README.md"), "utf8"), /\(PRIVACY\.md\)/);
 });
 
+// ---- a certificate for the labs of a course (ADR 0031 in flisk-sh/learn) ----
+
+const labs = list.certificates.find((c) => c.badge === "knowledge");
+const withLabs = (patch) => ({ badges: [], certificates: [{ ...labs, ...patch }] });
+
+test("a labs certificate has the numbers of steps in place of a repository and an app", () => {
+  assert.deepEqual(parseList(withLabs({ repo: "x", host: "y" })).badges, [
+    { code: "1ABSMXED0001", login: "ada-renamed", id: 101, badge: "knowledge", passed: "2026-12-26T09:30:00Z", version: "1", checked: 10, own: 10, name: "Ada Example" },
+  ]);
+  for (const patch of [{ checked: 0 }, { checked: undefined }, { checked: "10" }, { checked: 1.5 }, { checked: 1000 }, { own: -1 }, { own: undefined }, { own: "<b>" }, { validUntil: "2027-12-26T09:30:00Z" }]) {
+    assert.throws(() => parseList(withLabs(patch)), LearnListError, JSON.stringify(patch));
+  }
+});
+
+test("the page of a labs certificate says how many steps were checked and how many were not", () => {
+  const mixed = site["learn/1ABSMXED0001/index.html"], all = site["learn/1ABSA110001X/index.html"];
+  assert.match(mixed, /<title>Ada Example passed the checked lab steps of the course Knowledge for AI Assistants<\/title>/);
+  assert.match(mixed, /10 of 20 lab steps were checked by a command\. The other 10 were not checked\. The work was not supervised\./);
+  assert.match(mixed, /10 more lab steps run on the learner's own computer\. Flisk Learn cannot see them/);
+  assert.match(mixed, /<a class="btn" href="https:\/\/learn\.flisk\.si\/courses\/knowledge">Open the course<\/a>/);
+  assert.match(all, /All 19 lab steps were checked by a command\. The work was not supervised\./);
+  assert.doesNotMatch(all, /not checked|own computer\./);
+  for (const page of [mixed, all, site["learn/1ABSMXED0001/uk/index.html"]]) assert.doesNotMatch(page, /undefined|р\.\.|app\.flisk\.si|React|See the code/);
+});
+
+test("every course certificate says that the certification is a separate exam", () => {
+  for (const { code } of list.certificates) {
+    assert.match(site[`learn/${code}/index.html`], /This is a course certificate\. The Flisk certification is a separate exam: <a href="https:\/\/learn\.flisk\.si\/certification">Flisk Foundations<\/a>/);
+    assert.match(site[`learn/${code}/uk/index.html`], /Це сертифікат курсу\. Сертифікація Flisk: окремий іспит <a href="https:\/\/learn\.flisk\.si\/uk\/certification">/);
+  }
+});
+
 // ---- a certificate in Ukrainian (ADR 0025 in flisk-sh/learn) ----
 
 test("a certificate has a page in Ukrainian, and the two name each other", () => {
@@ -617,7 +649,7 @@ test("the QR code and the address on the certificate are the same in both langua
 });
 
 test("nothing on the Ukrainian page is still in English", () => {
-  const uk = site["learn/N0DEREACT001/uk/index.html"];
+  const uk = ["N0DEREACT001", "1ABSMXED0001", "1ABSA110001X"].map((code) => site[`learn/${code}/uk/index.html`]).join("");
   const texts = uk.split("<").filter((piece) => !/^(?:style|script)\b/i.test(piece)).map((piece) => piece.slice(piece.indexOf(">") + 1));
   assert.ok(texts.filter((text) => /[а-яіїєґ]{3,}/i.test(text)).length > 10);
   for (const text of texts) assert.doesNotMatch(text, /[A-Za-z]{3,} (?:[a-z]{2,}|[a-z] )/, text);
@@ -625,6 +657,7 @@ test("nothing on the Ukrainian page is still in English", () => {
 
 test("both languages have every sentence, and the script has Ukrainian words that never say too much", () => {
   assert.deepEqual(Object.keys(WORDS.uk), Object.keys(WORDS.en));
+  assert.deepEqual(Object.keys(LABS.uk({ checked: 1, own: 1 })), Object.keys(LABS.en({ checked: 1, own: 1 })));
   const say = (state) => status.words({ state }, UPDATED, true, "uk");
   assert.equal(say("valid"), "Підтверджено Flisk Learn");
   assert.match(say("withdrawn"), /^Відкликано/);

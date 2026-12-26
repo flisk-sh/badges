@@ -6,29 +6,30 @@
 // The PNG is a screenshot by Chromium with the real typeface, Flisk Sans, read from GitHub. test/learn.test.mjs checks that the SVG is fresh.
 import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { esc, post } from "../src/certificate-art.js";
+import { esc, fit, post } from "../src/certificate-art.js";
 import { isCertificate, KINDS } from "../src/learn.mjs";
 
 const FONTS = "https://raw.githubusercontent.com/flisk-sh/flisk.si/main/assets/fonts/flisk-sans.css";
-const FIRST = "CERTIFICATE OF COMPLETION"; // everything of post() before these words is the same for everyone
+const FIRST = "COURSE CERTIFICATE"; // everything of post() before these words is the same for everyone
 
 export function previewSvg(kind) {
-  const { title, skills, emblem } = KINDS[kind];
-  const whole = post({ login: "", title, skills, date: "", code: "", url: "", qr: [], badge: emblem });
+  const { title, skills, emblem, work } = KINDS[kind];
+  const whole = post({ login: "", title, skills, date: "", code: "", url: "", qr: [], badge: emblem, ...(work === "labs" && { work, checked: 1, own: 0 }) });
   const end = whole.lastIndexOf("<text", whole.indexOf(`>${FIRST}<`));
   if (end < 0) throw new Error(`post() in src/certificate-art.js no longer has the words "${FIRST}". Change tools/preview-picture.mjs with it.`);
-  const top = whole.slice(0, end).replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="627" viewBox="0 0 1200 627" role="img" aria-label="${esc(`Certificate of completion: ${title}. The same picture for everyone`)}">`);
+  const top = whole.slice(0, end).replace(/<svg [^>]*>/, `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="627" viewBox="0 0 1200 627" role="img" aria-label="${esc(`Course certificate: ${title}. The same picture for everyone`)}">`);
   const text = (y, size, weight, fill, words, more = "") =>
     `<text x="432" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" font-family="'Flisk Sans','Helvetica Neue',Arial,sans-serif"${more}>${esc(words)}</text>\n`;
-  const [first, second] = title.split(/ (?=on )/); // "Node.js and React" and "on Flisk"
+  const [first, second] = title.split(/ (?=(?:on|in|for|with) )/); // "Node.js and React" and "on Flisk"
+  const size = Math.min(...[first, second ?? ""].map((line) => fit(line, 704, 82)));
   return (
     top +
     text(204, 20, 600, "#0f7a43", FIRST, ' letter-spacing="4"') +
-    text(300, 82, 650, "#05261a", first, ' letter-spacing="-2"') +
-    (second ? text(388, 82, 650, "#05261a", second, ' letter-spacing="-2"') : "") +
-    '<rect x="432" y="430" width="704" height="2" fill="#c9a14a"/>\n' +
-    text(478, 18, 500, "#0b1f16", `Course topics: ${skills}`) +
-    text(552, 19, 400, "#4c5f55", "Checked automatically on the live app. The work was not supervised.") +
+    text(300, size, 650, "#05261a", first, ' letter-spacing="-2"') +
+    (second ? text(388, size, 650, "#05261a", second, ' letter-spacing="-2"') : "") +
+    '<rect x="432" y="430" width="704" height="2" fill="#9fb0aa"/>\n' +
+    text(478, fit(`Course topics: ${skills}`, 704, 18), 500, "#0b1f16", `Course topics: ${skills}`) +
+    text(552, 19, 400, "#4c5f55", work === "labs" ? "Lab steps checked by a command. The work was not supervised." : "Checked automatically on the live app. The work was not supervised.") +
     "</svg>\n"
   );
 }

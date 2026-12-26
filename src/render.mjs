@@ -2,7 +2,7 @@
 // embeddable SVGs per person, plus a leaderboard. No client-side script, no web fonts in SVGs.
 
 import { BADGE_WORDS } from "./badge-words.mjs";
-import { WORDS } from "./certificate-words.mjs";
+import { LABS, WORDS } from "./certificate-words.mjs";
 import { beltFor, nextTier, rankName, tierFor, TIERS } from "./levels.mjs";
 import { sheet } from "./certificate-art.js";
 import { isCertificate, issueDay, KINDS, LEARN_ORIGIN, longDay } from "./learn.mjs";
@@ -565,24 +565,24 @@ export function learnPage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = 
   }).replace("<body>", `<body data-state="${state}">`);
 }
 
-// ---- certificates for a finished project (ADR 0022 in flisk-sh/learn) ----
+// ---- course certificates (ADR 0022, 0030 and 0031 in flisk-sh/learn): for a finished project, or for the labs of a course ----
 
 const CERT_CSS = `
 main{max-width:1152px;padding-top:32px}
 .sheet{position:relative;margin:14px 0 0}
 .sheet>svg,.pass{display:block;box-shadow:0 0 0 1px var(--hair),0 18px 50px -18px rgba(4,18,10,.45)}
 .sheet>svg{width:100%;height:auto}
-/* Over the words "Verified project" on the emblem, and clear of the name and the title. */
+/* Over the ribbon of the emblem, and clear of the name and the title. */
 .stamp{display:none;position:absolute;left:0;right:0;top:41%;height:9%;margin:0;align-items:center;justify-content:center;background:#fff4d6;color:#6b4500;border:solid #c98a00;border-width:3px 0;font-size:clamp(22px,3.4vw,42px);font-weight:650;line-height:1}
 body[data-state=unknown] .stamp,body[data-state=expired] .stamp{display:flex}
 body[data-state=unknown] :is(.sheet>svg,.pass),body[data-state=expired] :is(.sheet>svg,.pass){filter:grayscale(1);opacity:.45}
 .pass{display:none;background:#fff;color:#0b1f16}
 .pass svg{display:block;width:100%;height:auto}
-.pass>div{border-top:5px solid #c9a14a;padding:26px 22px 24px;overflow-wrap:anywhere}
+.pass>div{border-top:5px solid #9fb0aa;padding:26px 22px 24px;overflow-wrap:anywhere}
 .pass dl>div:last-child{flex-basis:100%}
 .pass p{margin:0;color:#4c5f55;font-size:15px;line-height:1.45}
 .pass .kind{color:#0f7a43;font-size:13px;font-weight:600;letter-spacing:.16em;overflow-wrap:normal}
-.pass .who{margin:12px 0 14px;padding-bottom:14px;border-bottom:2px solid #c9a14a;color:#0b1f16;font-size:38px;font-weight:550;letter-spacing:-.02em;line-height:1.1}
+.pass .who{margin:12px 0 14px;padding-bottom:14px;border-bottom:2px solid #9fb0aa;color:#0b1f16;font-size:38px;font-weight:550;letter-spacing:-.02em;line-height:1.1}
 .pass .who.long{font-size:29px}
 .pass .what{margin:6px 0 10px;color:#05261a;font-size:27px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
 .pass .skills{color:#0b1f16;font-weight:500}
@@ -628,12 +628,31 @@ body[data-state=valid] .sheet>svg{width:297mm;height:209.9mm;box-shadow:none}
 `;
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+// What there is to look at: the repository and the app of a finished project, or the open labs of a course.
+function projectWork(badge, W, checked) {
+  const login = esc(badge.login);
+  const repo = `https://github.com/${login}/${esc(badge.repo)}`;
+  return `<p class="lead">${W.repository} <a href="${repo}">${login}/${esc(badge.repo)}</a>, ${W.appAt} <a href="https://${esc(badge.host)}/">${esc(badge.host)}</a>.</p>
+  <div class="btns">
+    <a class="btn fill" href="${repo}">${W.code}</a>
+    <a class="btn" href="https://${esc(badge.host)}/">${W.open}</a>
+  </div>
+  <p class="label">${W.sleeps}</p>
+  <h3>${W.what(esc(checked))}</h3>
+  <ul class="proof">
+    ${W.proof(esc(badge.host)).map((text) => `<li>${TICK}<span>${text}</span></li>`).join("\n    ")}
+  </ul>`;
+}
+const labsWork = (kind, W) => `<p class="lead">${W.lead}</p>
+  <div class="btns"><a class="btn" href="${esc(kind.course)}">${W.open}</a></div>`;
+
 // The public page of one certificate. The same address, status check and rules as a badge; another look, and another claim.
 // In this order: the certificate, whether Learn confirms it, what it means, the work itself, and the way to the course.
 // The line above the certificate links to the course too: the last part is almost four screens down on a phone.
 export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = null, noindex = false, lang = "en" }) {
   const isUk = lang === "uk";
-  const W = WORDS[lang];
+  const labs = KINDS[badge.badge].work === "labs";
+  const W = { ...WORDS[lang], ...(labs && LABS[lang](badge)) };
   const kind = { ...KINDS[badge.badge], ...(isUk && KINDS[badge.badge].uk) };
   const english = `/learn/${badge.code}/`;
   const path = isUk ? `${english}uk/` : english;
@@ -643,9 +662,8 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
   const shown = badge.name ?? badge.login;
   const name = `<bdi>${esc(shown)}</bdi>`;
   const github = `https://github.com/${login}`;
-  const repo = `${github}/${esc(badge.repo)}`;
   const url = `${SITE}${english}`; // on the certificate and in its QR code: one address in both languages
-  const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem, lang });
+  const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem, lang, ...(labs && { work: "labs", checked: badge.checked, own: badge.own }) });
   const body = `
 <div class="label">${W.label} · <a href="${esc(kind.course)}">${W.about}</a> · <a href="${SITE}/">badges.flisk.si</a> · ${languageLink(english, isUk)}</div>
 <div class="sheet" data-private>
@@ -678,12 +696,13 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
 </div>
 <section class="means" data-private>
   <div>
-    <h1>${W.did(name)}</h1>
+    <h1>${W.did(name, esc(kind.title))}</h1>
     <p>${W.checked(esc(checked))}</p>
     <div class="box">
       <p><strong>${W.shows}</strong></p>
       <p>${W.does}</p>
       <p>${W.doesNot}</p>
+      <p>${W.level} <a href="${W.exam}">Flisk Foundations</a>.</p>
     </div>
   </div>
   <dl>
@@ -697,16 +716,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
 </section>
 <section class="work" data-private>
   <h2 class="big">${W.work}</h2>
-  <p class="lead">${W.repository} <a href="${repo}">${login}/${esc(badge.repo)}</a>, ${W.appAt} <a href="https://${esc(badge.host)}/">${esc(badge.host)}</a>.</p>
-  <div class="btns">
-    <a class="btn fill" href="${repo}">${W.code}</a>
-    <a class="btn" href="https://${esc(badge.host)}/">${W.open}</a>
-  </div>
-  <p class="label">${W.sleeps}</p>
-  <h3>${W.what(esc(checked))}</h3>
-  <ul class="proof">
-    ${W.proof(esc(badge.host)).map((text) => `<li>${TICK}<span>${text}</span></li>`).join("\n    ")}
-  </ul>
+  ${labs ? labsWork(kind, W) : projectWork(badge, W, checked)}
   ${owner ? `<p><a href="${SITE}/${esc(slug(owner))}/">${W.contributor(esc(owner.login))}</a></p>` : ""}
 </section>
 <section class="start">
@@ -717,7 +727,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
 <p class="label">${W.status(esc(updated))}</p>
 <footer>${W.font} <a href="https://github.com/flisk-sh/badges/blob/main/PRIVACY.md">${W.privacy}</a>. <a href="https://github.com/flisk-sh/badges">${W.source}</a>.</footer>`;
   return page({
-    title: W.did(shown),
+    title: W.did(shown, kind.title),
     description: W.description(kind.title, checked, badge.name && badge.login),
     path,
     body,
