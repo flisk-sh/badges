@@ -2,7 +2,8 @@
 // The certificate (docs/adr/0022 in flisk-sh/learn): the A4 sheet, the picture for a LinkedIn post and the badge. Pure: values in, one SVG
 // out. No DOM, so a browser, a build and a test can use it. The page around it brings the fonts, Flisk Sans and JetBrains Mono.
 //   c = { name, login, title, skills, date, code, url, qr, badge: { lines, ribbon }, lang }; name may be empty, qr is qrModules(url) of qr.js
-//   work is 'app' (the default) or 'labs'. With 'labs' (docs/adr/0031), checked and own say how many lab steps were checked, and how many not
+//   work is 'app' (the default), 'labs' or 'test'. With 'labs' (docs/adr/0031), checked and own say how many lab steps were checked, and how many not
+//   With 'test' (docs/adr/0032), asked is the number of questions and pass the pass mark. The result itself is on nothing
 //   lang is 'en' or 'uk'. title, skills, date and the badge come in that language already; the other words are here.
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const WORDS = {
@@ -30,7 +31,18 @@ const LABS = {
     honest: own ? `Кроків лаб перевірено командою: ${checked} з ${checked + own}. Не перевірено: ${own}. Робота виконувалася без нагляду.` : `Усі кроки лаб (${checked}) перевірено командою. Робота виконувалася без нагляду.`,
   }),
 };
-const wordsOf = (c) => { const lang = WORDS[c.lang] ? c.lang : 'en'; return { ...WORDS[lang], ...(c.work === 'labs' && LABS[lang](c)) }; };
+// What differs when the certificate is for the test at the end of a course.
+const TEST = {
+  en: ({ asked, pass }) => ({
+    by: 'COURSE TEST CHECKED BY', why: ['for passing the short test at the end of the course', 'and earning the certificate'], short: 'passed the short test at the end of the course',
+    honest: `Course test: ${pass} of ${asked} right answers are needed to pass. Open book. Not supervised.`,
+  }),
+  uk: ({ asked, pass }) => ({
+    by: 'ТЕСТ КУРСУ ПЕРЕВІРЕНО', why: ['за складений короткий тест', 'наприкінці курсу'], short: 'за складений короткий тест наприкінці курсу',
+    honest: `Тест курсу: щоб скласти, треба ${pass} правильних відповідей з ${asked}. Можна користуватися уроками. Без нагляду.`,
+  }),
+};
+const wordsOf = (c) => { const lang = WORDS[c.lang] ? c.lang : 'en'; return { ...WORDS[lang], ...(c.work === 'labs' && LABS[lang](c)), ...(c.work === 'test' && TEST[lang](c)) }; };
 const DEEP = '#05261a', INK = '#0b1f16', MUTE = '#4c5f55', GREEN = '#0f7a43', MINT = '#7be0a6', PAPER = '#ffffff', LINE = '#d9d4c5';
 // A course certificate is silver. Gold is kept for the certification, the Flisk Foundations exam (docs/adr/0030).
 const METAL = '#9fb0aa', METAL2 = '#e6eeeb', SHADE = '#566a63', RIM = [METAL2, METAL, '#d3dfdb', '#7d918a'];

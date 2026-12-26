@@ -2,7 +2,7 @@
 // embeddable SVGs per person, plus a leaderboard. No client-side script, no web fonts in SVGs.
 
 import { BADGE_WORDS } from "./badge-words.mjs";
-import { LABS, WORDS } from "./certificate-words.mjs";
+import { LABS, TEST, WORDS } from "./certificate-words.mjs";
 import { beltFor, nextTier, rankName, tierFor, TIERS } from "./levels.mjs";
 import { sheet } from "./certificate-art.js";
 import { isCertificate, issueDay, KINDS, LEARN_ORIGIN, longDay } from "./learn.mjs";
@@ -565,7 +565,7 @@ export function learnPage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = 
   }).replace("<body>", `<body data-state="${state}">`);
 }
 
-// ---- course certificates (ADR 0022, 0030 and 0031 in flisk-sh/learn): for a finished project, or for the labs of a course ----
+// ---- course certificates (ADR 0022, 0030 and 0031 in flisk-sh/learn): for a finished project, for the labs of a course, or for its test (ADR 0032) ----
 
 const CERT_CSS = `
 main{max-width:1152px;padding-top:32px}
@@ -628,7 +628,7 @@ body[data-state=valid] .sheet>svg{width:297mm;height:209.9mm;box-shadow:none}
 `;
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-// What there is to look at: the repository and the app of a finished project, or the open labs of a course.
+// What there is to look at: the repository and the app of a finished project, or the open course.
 function projectWork(badge, W, checked) {
   const login = esc(badge.login);
   const repo = `https://github.com/${login}/${esc(badge.repo)}`;
@@ -643,7 +643,7 @@ function projectWork(badge, W, checked) {
     ${W.proof(esc(badge.host)).map((text) => `<li>${TICK}<span>${text}</span></li>`).join("\n    ")}
   </ul>`;
 }
-const labsWork = (kind, W) => `<p class="lead">${W.lead}</p>
+const courseWork = (kind, W) => `<p class="lead">${W.lead}</p>
   <div class="btns"><a class="btn" href="${esc(kind.course)}">${W.open}</a></div>`;
 
 // The public page of one certificate. The same address, status check and rules as a badge; another look, and another claim.
@@ -651,8 +651,8 @@ const labsWork = (kind, W) => `<p class="lead">${W.lead}</p>
 // The line above the certificate links to the course too: the last part is almost four screens down on a phone.
 export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = null, noindex = false, lang = "en" }) {
   const isUk = lang === "uk";
-  const labs = KINDS[badge.badge].work === "labs";
-  const W = { ...WORDS[lang], ...(labs && LABS[lang](badge)) };
+  const { work } = KINDS[badge.badge];
+  const W = { ...WORDS[lang], ...(work === "labs" && LABS[lang](badge)), ...(work === "test" && TEST[lang](badge)) };
   const kind = { ...KINDS[badge.badge], ...(isUk && KINDS[badge.badge].uk) };
   const english = `/learn/${badge.code}/`;
   const path = isUk ? `${english}uk/` : english;
@@ -663,7 +663,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
   const name = `<bdi>${esc(shown)}</bdi>`;
   const github = `https://github.com/${login}`;
   const url = `${SITE}${english}`; // on the certificate and in its QR code: one address in both languages
-  const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem, lang, ...(labs && { work: "labs", checked: badge.checked, own: badge.own }) });
+  const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem, lang, ...(work === "labs" && { work, checked: badge.checked, own: badge.own }), ...(work === "test" && { work, asked: badge.asked, pass: badge.pass }) });
   const body = `
 <div class="label">${W.label} · <a href="${esc(kind.course)}">${W.about}</a> · <a href="${SITE}/">badges.flisk.si</a> · ${languageLink(english, isUk)}</div>
 <div class="sheet" data-private>
@@ -716,7 +716,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
 </section>
 <section class="work" data-private>
   <h2 class="big">${W.work}</h2>
-  ${labs ? labsWork(kind, W) : projectWork(badge, W, checked)}
+  ${work ? courseWork(kind, W) : projectWork(badge, W, checked)}
   ${owner ? `<p><a href="${SITE}/${esc(slug(owner))}/">${W.contributor(esc(owner.login))}</a></p>` : ""}
 </section>
 <section class="start">

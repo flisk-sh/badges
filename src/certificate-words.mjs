@@ -1,6 +1,7 @@
 // The words of a certificate page in each language (ADR 0025 in flisk-sh/learn). Text only: src/render.mjs escapes it.
 // The words on the certificate itself are in src/certificate-art.js, which comes from Learn.
 // LABS has what differs when the certificate is for the lab steps of a course (ADR 0031 there).
+// TEST has the same for the short test at the end of a course (ADR 0032 there). The number of right answers is on no page.
 // Ukrainian says "ти" to the learner and avoids verbs that tell whether somebody is a man or a woman.
 
 export const WORDS = {
@@ -142,5 +143,38 @@ export const LABS = {
     course: "Курс безкоштовний. Лаби виконуєш на справжньому комп’ютері, а Flisk Learn перевіряє кроки. Щоб почати, увійди через GitHub.",
     build: "Почати курс, безкоштовно",
     description: (title, day, login) => `${title}. Кроків лаб перевірено командою: ${checked}${own ? ` з ${checked + own}` : ""}, останній ${day} Без нагляду.${login ? ` Акаунт GitHub: ${login}, ім’я вказав його власник.` : ""}`,
+  }),
+};
+
+export const TEST = {
+  en: ({ asked, pass }) => ({
+    why: "passed the short test at the end of the course and earned the certificate",
+    honest: `Course test: ${pass} of ${asked} right answers are needed to pass. Open book. Not supervised.`,
+    did: (name, title) => `${name} passed the test of the course ${title}`,
+    checked: (day) => `Flisk Learn picked ${asked} questions about the course and checked the answers on ${day}. At least ${pass} were right.`,
+    does: "The person with this GitHub account could answer questions about this course. The lessons could stay open, nobody watched, and help from AI was possible.",
+    doesNot: "It does not show practical work, or how many answers were right.",
+    work: "See the course",
+    lead: "The test asks about these lessons. Everyone can read them.",
+    open: "Open the course",
+    start: "Get one like this",
+    course: "The course is free. Read the lessons, then take the test. There is no clock. Sign in with GitHub to start the test.",
+    build: "Start the course, free",
+    description: (title, day, login) => `${title}. Course test passed on ${day}. ${pass} of ${asked} right answers are needed. Open book, not supervised.${login ? ` GitHub account: ${login}, whose holder wrote the name.` : ""}`,
+  }),
+  uk: ({ asked, pass }) => ({
+    why: "за складений короткий тест наприкінці курсу",
+    honest: `Тест курсу: щоб скласти, треба ${pass} правильних відповідей з ${asked}. Можна користуватися уроками. Без нагляду.`,
+    did: (name, title) => `${name}: складено тест курсу «${title}»`,
+    checked: (day) => `Flisk Learn вибрав запитання про курс (їх ${asked}) і перевірив відповіді. Правильних щонайменше ${pass}. Тест складено ${day}`,
+    does: "Власник цього акаунта GitHub має правильні відповіді на запитання про цей курс. Уроки можна було тримати відкритими, ніхто не наглядав, і допомога ШІ була можлива.",
+    doesNot: "Сертифікат не показує практичної роботи чи кількості правильних відповідей.",
+    work: "Подивись на курс",
+    lead: "Тест питає про ці уроки. Їх може прочитати кожен.",
+    open: "Відкрити курс",
+    start: "Отримай такий самий",
+    course: "Курс безкоштовний. Прочитай уроки, а тоді склади тест. Часу скільки завгодно. Щоб почати тест, увійди через GitHub.",
+    build: "Почати курс, безкоштовно",
+    description: (title, day, login) => `${title}. Тест курсу складено ${day} Щоб скласти, треба ${pass} правильних відповідей з ${asked}. Без нагляду.${login ? ` Акаунт GitHub: ${login}, ім’я вказав його власник.` : ""}`,
   }),
 };
