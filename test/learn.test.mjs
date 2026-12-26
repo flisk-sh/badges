@@ -7,11 +7,10 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { aggregate, attachSeats } from "../src/collect.mjs";
 import { sheet } from "../src/certificate-art.js";
-import { BADGE_WORDS } from "../src/badge-words.mjs";
-import { LABS, TEST, WORDS } from "../src/certificate-words.mjs";
+import { EXAM, LABS, TEST, WORDS } from "../src/certificate-words.mjs";
 import { goodName, isCertificate, KINDS, LearnListError, parseList, readList } from "../src/learn.mjs";
 import { qrModules } from "../src/qr.js";
-import { certificatePage, learnPage, renderSite } from "../src/render.mjs";
+import { certificatePage, renderSite } from "../src/render.mjs";
 import { answer, serve } from "../tools/learn-stand-in.mjs";
 import { previewSvg } from "../tools/preview-picture.mjs";
 import { sync } from "../tools/sync-certificate-art.mjs";
@@ -191,17 +190,17 @@ test("a badge page has the facts, the Open Graph tags and the fixed picture", ()
   const page = site["learn/K7QF3M9XH2TD/index.html"];
   assert.match(page, /<title>ada-renamed passed Flisk Foundations<\/title>/);
   assert.match(page, /<meta property="og:title" content="ada-renamed passed Flisk Foundations">/);
-  assert.match(page, /<meta property="og:description" content="Open book, not supervised\. Passed 23 Dec 2026, valid until 23 Dec 2027\.">/);
+  assert.match(page, /<meta property="og:description" content="Open book, not supervised\. Passed 23 Dec 2026, valid until 23 Dec 2027\. Pass mark 70%\.">/);
   assert.match(page, /<meta property="og:url" content="https:\/\/badges\.flisk\.si\/learn\/K7QF3M9XH2TD\/">/);
   assert.match(page, /<meta property="og:image" content="https:\/\/badges\.flisk\.si\/learn\/foundations\.png">/);
   assert.match(page, /og:image:width" content="1200"/);
   assert.match(page, /og:image:height" content="627"/);
   assert.match(page, /<meta property="og:type" content="website">/);
   assert.match(page, /<link rel="canonical" href="https:\/\/badges\.flisk\.si\/learn\/K7QF3M9XH2TD\/">/);
-  assert.match(page, /<code>K7QF3M9XH2TD<\/code>/);
+  assert.match(page, /<code class="cert-id">K7QF3M9XH2TD<\/code>/);
   assert.match(page, /foundations-1/);
   assert.match(page, /Open book, not supervised\./);
-  assert.match(page, /<a class="btn fill" href="https:\/\/github\.com\/ada-renamed">See the GitHub account<\/a>/);
+  assert.match(page, /<a href="https:\/\/github\.com\/ada-renamed">ada-renamed<\/a>/);
   assert.ok(!page.includes("noindex"));
 });
 
@@ -220,7 +219,7 @@ test("without JavaScript the page shows the build's data, as of the build time",
   const expired = site["learn/A1B2C3D4E5F6/index.html"];
   assert.match(expired, /data-state="expired" role="status">Expired on 10 Jan 2026</);
   assert.match(expired, /<body data-state="expired">/);
-  assert.match(expired, /<meta property="og:description" content="Open book, not supervised\. Passed 10 Jan 2025, expired 10 Jan 2026\.">/);
+  assert.match(expired, /<meta property="og:description" content="Open book, not supervised\. Passed 10 Jan 2025, expired 10 Jan 2026\. Pass mark 70%\.">/);
   // the re-check button needs JavaScript, so it starts hidden
   assert.match(valid, /id="recheck" type="button" hidden/);
   assert.match(valid, /<script src="\/learn\/status\.js" defer><\/script>/);
@@ -229,7 +228,7 @@ test("without JavaScript the page shows the build's data, as of the build time",
 
 test("everything from the list is escaped", () => {
   const hostile = { ...good, login: 'a"><img src=x onerror=1>', version: "<i>1</i>", code: "K7QF3M9XH2TD" };
-  const page = learnPage(hostile, { updated: UPDATED });
+  const page = certificatePage(hostile, { updated: UPDATED });
   assert.ok(!page.includes("<img src=x"));
   assert.ok(!page.includes("<i>1</i>"));
   assert.match(page, /a&quot;&gt;&lt;img src=x onerror=1&gt;/);
@@ -669,6 +668,7 @@ test("both languages have every sentence, and the script has Ukrainian words tha
   assert.deepEqual(Object.keys(WORDS.uk), Object.keys(WORDS.en));
   assert.deepEqual(Object.keys(LABS.uk({ checked: 1, own: 1 })), Object.keys(LABS.en({ checked: 1, own: 1 })));
   assert.deepEqual(Object.keys(TEST.uk({ asked: 1, pass: 1 })), Object.keys(TEST.en({ asked: 1, pass: 1 })));
+  assert.deepEqual(Object.keys(EXAM.uk({})), Object.keys(EXAM.en({})));
   const say = (state) => status.words({ state }, UPDATED, true, "uk");
   assert.equal(say("valid"), "Підтверджено Flisk Learn");
   assert.match(say("withdrawn"), /^Відкликано/);
@@ -705,14 +705,40 @@ test("nothing on the Ukrainian page of a badge is still in English", () => {
   const texts = site[BADGE].split("<").filter((piece) => !/^(?:style|script)\b/i.test(piece)).map((piece) => piece.slice(piece.indexOf(">") + 1));
   assert.ok(texts.filter((text) => /[а-яіїєґ]{3,}/i.test(text)).length > 10);
   for (const text of texts) assert.doesNotMatch(text, /[A-Za-z]{3,} (?:[a-z]{2,}|[a-z] )/, text);
-  assert.deepEqual(Object.keys(BADGE_WORDS.uk), Object.keys(BADGE_WORDS.en));
   for (const [kind, about] of Object.entries(KINDS)) assert.ok(about.uk, kind);
 });
 
 test("the script says in Ukrainian until when a badge is good, and never says it when it could not check", () => {
   const say = (state) => status.words({ state, validUntil: "2027-12-23T09:30:00Z" }, UPDATED, false, "uk");
-  assert.equal(say("valid"), "Дійсний до 23 грудня 2027 р.");
+  assert.equal(say("valid"), "Дійсна до 23 грудня 2027 р.");
   assert.equal(say("expired"), "Термін дії минув 23 грудня 2027 р.");
-  assert.match(say("withdrawn"), /^Відкликано\. Цей бейдж/);
+  assert.match(say("withdrawn"), /^Відкликано\. Ця сертифікація/);
   assert.match(say("unknown"), /^Зараз не вдалося перевірити/);
+});
+
+// ---- the certification is not a course certificate (ADR 0030 in flisk-sh/learn) ----
+
+test("only the certification is gold, has an end date and says certification", () => {
+  const goldPart = /#c9a227"|class="pass gold"/;
+  for (const lang of ["", "uk/"]) {
+    const exam = site[`learn/K7QF3M9XH2TD/${lang}index.html`];
+    assert.match(exam, goldPart);
+    assert.match(exam, lang ? /СЕРТИФІКАЦІЯ/ : /CERTIFICATION/);
+    assert.match(exam, lang ? /прохідний бал 70%/ : /pass mark 70%/);
+    assert.doesNotMatch(exam, /COURSE CERTIFICATE|СЕРТИФІКАТ КУРСУ|data-endless/);
+    for (const { code } of list.certificates) assert.doesNotMatch(site[`learn/${code}/${lang}index.html`], goldPart, code);
+  }
+});
+
+test("an expired certification says so on the page, over the sheet too", () => {
+  const page = site["learn/A1B2C3D4E5F6/index.html"];
+  assert.match(page, /<body data-state="expired">/);
+  assert.match(page, /<p class="stamp ended" aria-hidden="true">Expired<\/p>/);
+});
+
+test("the certification shows the name that the person typed, and the login when the name breaks the rules", () => {
+  const draw = (name) => certificatePage(parseList(one({ name })).badges[0], { updated: UPDATED });
+  assert.match(draw("Ada Example"), /<title>Ada Example passed Flisk Foundations<\/title>/);
+  assert.match(draw("Ada Example"), /Flisk did not check the name/);
+  assert.match(draw("evil.com"), new RegExp(`<title>${good.login} passed Flisk Foundations</title>`));
 });

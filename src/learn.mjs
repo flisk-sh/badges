@@ -8,6 +8,9 @@ export const LEARN_ORIGIN = "https://learn.flisk.si";
 const LABS_SUMMARY = { en: "Passed the lab steps that Flisk Learn checks with a command", uk: "виконано кроки лаб, які Flisk Learn перевіряє командою" };
 const TEST_SUMMARY = { en: "Passed the short test at the end of the course", uk: "складено короткий тест наприкінці курсу" };
 
+// The exam of the certification, as RULES in src/exam.js of flisk-sh/learn has it.
+export const EXAM = { asked: 40, mark: 70 };
+
 // One entry per kind. A kind with a `course` is a course certificate, which has no end date. By default it is for a finished project and
 // has a repository and an app. With `work: "labs"` (ADR 0031 in flisk-sh/learn) it is for lab steps, and has how many were checked and how
 // many were not. With `work: "test"` (ADR 0032 there) it is for a short test, and has the number of questions and the pass mark. The words are the same as in flisk-sh/learn (LOOK in web/certificate.js), so both draw the same certificate.
@@ -16,8 +19,18 @@ export const KINDS = {
     title: "Flisk Foundations",
     summary: "Passed the exam on the whole Flisk ecosystem",
     image: "foundations.png",
-    // For /learn/<code>/uk/ (ADR 0029 in flisk-sh/learn). The title is a name, so it stays.
-    uk: { summary: "складено іспит про всю екосистему Flisk" },
+    // The certification (ADR 0030 in flisk-sh/learn): the only kind with an end date, and the only gold one. It has no course.
+    work: "exam",
+    exam: "https://learn.flisk.si/certification",
+    skills: "Run locally  ·  Agents and models  ·  Publish  ·  Safe changes  ·  Sign-in and connections",
+    emblem: { gold: true, lines: ["Flisk", "Foundations"], ribbon: "CERTIFIED" },
+    // For /learn/<code>/uk/ (ADR 0029 there). The title is a name, so it stays.
+    uk: {
+      summary: "складено іспит про всю екосистему Flisk",
+      exam: "https://learn.flisk.si/uk/certification",
+      skills: "Локальний запуск  ·  Агенти й моделі  ·  Публікація  ·  Безпечні зміни  ·  Вхід і підключення",
+      emblem: { gold: true, lines: ["Flisk", "Foundations"], ribbon: "СЕРТИФІКОВАНО" },
+    },
   },
   "node-react": {
     title: "Node.js and React on Flisk",
@@ -365,6 +378,8 @@ export function parseList(body, { warn = () => {} } = {}) {
     if (!Number.isSafeInteger(id) || id < 1) throw new LearnListError(`${where}.id (${code}) is not a GitHub number`);
     if (!(time(passed) > 0)) throw new LearnListError(`${where}.passed (${code}) is not an ISO 8601 UTC time`);
     if (typeof version !== "string" || !VERSION.test(version)) throw new LearnListError(`${where}.version (${code}) is not an exam version`);
+    const named = goodName(name);
+    if (name !== undefined && name !== null && !named) warn(`${where}.name (${code}) breaks the rules for a name, so the page shows the GitHub login.`);
     // Only the fields named here are kept. Anything else Learn adds is dropped, so it can never reach a page.
     if (isCertificate(badge)) {
       if (validUntil !== undefined) throw new LearnListError(`${where}.validUntil (${code}) is there, but a certificate has no end date`);
@@ -374,13 +389,11 @@ export function parseList(body, { warn = () => {} } = {}) {
       if (test && !(COUNT(asked, 1) && COUNT(pass, 1) && pass <= asked)) throw new LearnListError(`${where}.asked and .pass (${code}) are not a number of questions and a pass mark`);
       if (!work && (typeof repo !== "string" || !REPO.test(repo))) throw new LearnListError(`${where}.repo (${code}) is not a repository name`);
       if (!work && (typeof host !== "string" || !HOST.test(host))) throw new LearnListError(`${where}.host (${code}) is not an address under app.flisk.si`);
-      const named = goodName(name);
-      if (name !== undefined && name !== null && !named) warn(`${where}.name (${code}) breaks the rules for a name, so the page shows the GitHub login.`);
       badges.push({ code, login, id, badge, passed, version, ...(labs ? { checked, own } : test ? { asked, pass } : { repo, host }), ...(named && { name }) });
       return;
     }
     if (!(time(validUntil) > time(passed))) throw new LearnListError(`${where}.validUntil (${code}) is not an ISO 8601 UTC time after passed`);
-    badges.push({ code, login, id, badge, passed, validUntil, version });
+    badges.push({ code, login, id, badge, passed, validUntil, version, ...(named && { name }) });
   };
   body.badges.forEach(read("badges"));
   (body.certificates ?? []).forEach(read("certificates"));
