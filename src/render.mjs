@@ -1,11 +1,10 @@
 // Turns the per-person records from collect.mjs into static files: one page and three
 // embeddable SVGs per person, plus a leaderboard. No client-side script, no web fonts in SVGs.
 
-import { BADGE_WORDS } from "./badge-words.mjs";
-import { LABS, TEST, WORDS } from "./certificate-words.mjs";
+import { EXAM, LABS, TEST, WORDS } from "./certificate-words.mjs";
 import { beltFor, nextTier, rankName, tierFor, TIERS } from "./levels.mjs";
 import { sheet } from "./certificate-art.js";
-import { isCertificate, issueDay, KINDS, LEARN_ORIGIN, longDay } from "./learn.mjs";
+import { EXAM as EXAM_FACTS, issueDay, KINDS, LEARN_ORIGIN, longDay } from "./learn.mjs";
 import { qrModules } from "./qr.js";
 
 export const SITE = "https://badges.flisk.si";
@@ -410,9 +409,8 @@ export function renderSite({ people, repos, updated, seats = [], totalSeats = 10
   for (const badge of learn) {
     const owner = people.find((p) => p.id === badge.id);
     const about = { updated, learnOrigin, owner, noindex: optout.includes(badge.id) };
-    const draw = isCertificate(badge.badge) ? certificatePage : learnPage;
-    files[`learn/${badge.code}/index.html`] = draw(badge, about);
-    files[`learn/${badge.code}/uk/index.html`] = draw(badge, { ...about, lang: "uk" });
+    files[`learn/${badge.code}/index.html`] = certificatePage(badge, about);
+    files[`learn/${badge.code}/uk/index.html`] = certificatePage(badge, { ...about, lang: "uk" });
   }
   return files;
 }
@@ -457,10 +455,6 @@ function learnSection(learn, updated) {
 }
 
 const LEARN_CSS = `
-.hex{flex:none;width:120px;height:120px}
-.hero{display:flex;gap:28px;align-items:center;flex-wrap:wrap;margin:12px 0 28px}
-.hero h1{font-size:clamp(30px,6vw,48px)}
-.hero p{margin:6px 0}
 .pill{display:inline-block;padding:6px 14px;border:1.5px solid;border-radius:999px;font-weight:700;font-size:14px;background:var(--bg2)}
 .pill[data-state=valid]{color:var(--acc-text);border-color:var(--accent)}
 .pill[data-state=expired]{color:var(--faint);border-color:var(--faint)}
@@ -468,7 +462,6 @@ const LEARN_CSS = `
 .pill[data-state=unknown],.pill[data-state=checking]{color:#8a5a00;border-color:#c98a00;border-radius:12px}
 @media (prefers-color-scheme:dark){.pill[data-state=withdrawn]{color:#ff8a80;border-color:#ff8a80}.pill[data-state=unknown],.pill[data-state=checking]{color:#f5c76b;border-color:#f5c76b}}
 .note{display:block;margin-top:6px;font-size:12px;color:var(--faint)}
-body[data-state=expired] .hex,body[data-state=withdrawn] .hex,body[data-state=unknown] .hex{filter:grayscale(1);opacity:.55}
 dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 24px;margin:0}
 dt{color:var(--faint);font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 .box{border:1px solid #c9a227;background:var(--bg2);padding:14px 16px;margin:20px 0}
@@ -478,10 +471,8 @@ dt{color:var(--faint);font-size:13px}dd{margin:0;overflow-wrap:anywhere}
 .btn.fill{background:var(--acc-text);color:var(--paper)}
 .btn[disabled]{opacity:.5;cursor:wait}
 [hidden]{display:none!important}
-@media (max-width:560px){.hex{width:84px;height:84px}.hero{gap:16px}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:10px}.btn{width:100%;text-align:center}}
+@media (max-width:560px){dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:10px}.btn{width:100%;text-align:center}}
 `;
-
-const HEX = `<svg class="hex" viewBox="-80 -80 160 160" role="img" aria-label="Flisk Learn badge"><polygon points="0,-76 66,-38 66,38 0,76 -66,38 -66,-38" fill="#15803d" stroke="#86efac" stroke-width="4"/><path d="M-26 2 L-8 20 L27 -18" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 // The tags in the head that make the link preview, the same for badges and certificates.
 function shareHead({ path, image, alt, noindex }) {
@@ -502,70 +493,7 @@ function shareHead({ path, image, alt, noindex }) {
 const languageLink = (english, isUk) => (isUk ? `<a href="${SITE}${english}" lang="en" hreflang="en">English</a>` : `<a href="${SITE}${english}uk/" lang="uk" hreflang="uk">Українська</a>`);
 const alternates = (english) => [["en", english], ["uk", `${english}uk/`], ["x-default", english]].map(([code, to]) => `<link rel="alternate" hreflang="${code}" href="${SITE}${to}">\n`).join("");
 
-// The public page of one badge: /learn/<code>/, or /learn/<code>/uk/ in Ukrainian. `owner` is the person's contributor record, when they have a page.
-export function learnPage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = null, noindex = false, lang = "en" }) {
-  const isUk = lang === "uk";
-  const W = BADGE_WORDS[lang];
-  const kind = { ...KINDS[badge.badge], ...(isUk && KINDS[badge.badge].uk) };
-  const state = buildState(badge, updated);
-  const valid = state === "valid";
-  const english = `/learn/${badge.code}/`;
-  const path = isUk ? `${english}uk/` : english;
-  const passed = isUk ? issueDay(badge.passed, lang) : longDay(badge.passed);
-  const until = isUk ? issueDay(badge.validUntil, lang) : longDay(badge.validUntil);
-  const title = W.title(badge.login, kind.title);
-  const description = W.description(passed, until, valid);
-  const head = shareHead({ path, image: kind.image, alt: W.picture(kind.title, kind.summary), noindex }) + alternates(english);
-  const github = `https://github.com/${esc(badge.login)}`;
-  const body = `
-<div class="label">${W.label} · <a href="${SITE}/">badges.flisk.si</a> · ${languageLink(english, isUk)}</div>
-<div class="hero">
-  ${HEX.replace("Flisk Learn badge", W.label)}
-  <div>
-    <h1>${esc(kind.title)}</h1>
-    <p data-private><a href="${github}">${esc(badge.login)}</a> ${W.did}</p>
-    <div id="status" data-api="${esc(learnOrigin)}" data-code="${esc(badge.code)}" data-badge="${esc(badge.badge)}" data-built="${esc(updated)}">
-      <span class="pill" data-state="${state}" role="status">${esc(valid ? W.valid(until) : W.expired(until))}</span>
-      <span class="note">${W.asOf} ${esc(updated)}</span>
-    </div>
-  </div>
-</div>
-<section data-private>
-  <dl>
-    <dt>${W.passed}</dt><dd>${esc(passed)}</dd>
-    <dt>${W.until}</dt><dd>${esc(until)}</dd>
-    <dt>${W.version}</dt><dd>${esc(badge.version)}</dd>
-    <dt>${W.id}</dt><dd><code>${esc(badge.code)}</code></dd>
-    <dt>${W.by}</dt><dd>${W.flisk}</dd>
-  </dl>
-  <div class="box">
-    <p><strong>${W.shows}</strong></p>
-    <p>${W.does}</p>
-    <p>${W.doesNot}</p>
-  </div>
-  <div class="btns">
-    <a class="btn fill" href="${github}">${W.github}</a>
-    <button class="btn" id="recheck" type="button" hidden>${W.again}</button>
-  </div>
-  ${owner ? `<p><a href="${SITE}/${esc(slug(owner))}/">${W.contributor(esc(owner.login))}</a></p>` : ""}
-</section>
-<section>
-  <p class="label">${W.status(esc(updated))}</p>
-</section>
-<footer>${W.font} <a href="https://github.com/flisk-sh/badges">${W.source}</a>.</footer>`;
-  return page({
-    title,
-    description,
-    path,
-    body,
-    head,
-    lang,
-    css: LEARN_CSS,
-    scripts: `<script src="/learn/status.js" defer></script>\n`,
-  }).replace("<body>", `<body data-state="${state}">`);
-}
-
-// ---- course certificates (ADR 0022, 0030 and 0031 in flisk-sh/learn): for a finished project, for the labs of a course, or for its test (ADR 0032) ----
+// ---- the certification for the exam (ADR 0030 in flisk-sh/learn), and course certificates (ADR 0022 and 0031 there): for a finished project, for the labs of a course, or for its test (ADR 0032) ----
 
 const CERT_CSS = `
 main{max-width:1152px;padding-top:32px}
@@ -574,15 +502,15 @@ main{max-width:1152px;padding-top:32px}
 .sheet>svg{width:100%;height:auto}
 /* Over the ribbon of the emblem, and clear of the name and the title. */
 .stamp{display:none;position:absolute;left:0;right:0;top:41%;height:9%;margin:0;align-items:center;justify-content:center;background:#fff4d6;color:#6b4500;border:solid #c98a00;border-width:3px 0;font-size:clamp(22px,3.4vw,42px);font-weight:650;line-height:1}
-body[data-state=unknown] .stamp,body[data-state=expired] .stamp{display:flex}
+body[data-state=unknown] .stamp:not(.ended),body[data-state=expired] .ended{display:flex}
 body[data-state=unknown] :is(.sheet>svg,.pass),body[data-state=expired] :is(.sheet>svg,.pass){filter:grayscale(1);opacity:.45}
-.pass{display:none;background:#fff;color:#0b1f16}
+.pass{--metal:#9fb0aa;display:none;background:#fff;color:#0b1f16}.pass.gold{--metal:#c9a227}
 .pass svg{display:block;width:100%;height:auto}
-.pass>div{border-top:5px solid #9fb0aa;padding:26px 22px 24px;overflow-wrap:anywhere}
+.pass>div{border-top:5px solid var(--metal);padding:26px 22px 24px;overflow-wrap:anywhere}
 .pass dl>div:last-child{flex-basis:100%}
 .pass p{margin:0;color:#4c5f55;font-size:15px;line-height:1.45}
 .pass .kind{color:#0f7a43;font-size:13px;font-weight:600;letter-spacing:.16em;overflow-wrap:normal}
-.pass .who{margin:12px 0 14px;padding-bottom:14px;border-bottom:2px solid #9fb0aa;color:#0b1f16;font-size:38px;font-weight:550;letter-spacing:-.02em;line-height:1.1}
+.pass .who{margin:12px 0 14px;padding-bottom:14px;border-bottom:2px solid var(--metal);color:#0b1f16;font-size:38px;font-weight:550;letter-spacing:-.02em;line-height:1.1}
 .pass .who.long{font-size:29px}
 .pass .what{margin:6px 0 10px;color:#05261a;font-size:27px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
 .pass .skills{color:#0b1f16;font-weight:500}
@@ -644,16 +572,21 @@ function projectWork(badge, W, checked) {
   </ul>`;
 }
 const courseWork = (kind, W) => `<p class="lead">${W.lead}</p>
-  <div class="btns"><a class="btn" href="${esc(kind.course)}">${W.open}</a></div>`;
+  <div class="btns"><a class="btn" href="${esc(kind.course ?? kind.exam)}">${W.open}</a></div>`;
 
-// The public page of one certificate. The same address, status check and rules as a badge; another look, and another claim.
+// The public page of one certificate: /learn/<code>/, or /learn/<code>/uk/ in Ukrainian. `owner` is the person's contributor record, when they have a page.
+// The certification has the same page, in gold and with an end date.
 // In this order: the certificate, whether Learn confirms it, what it means, the work itself, and the way to the course.
 // The line above the certificate links to the course too: the last part is almost four screens down on a phone.
 export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, owner = null, noindex = false, lang = "en" }) {
   const isUk = lang === "uk";
   const { work } = KINDS[badge.badge];
-  const W = { ...WORDS[lang], ...(work === "labs" && LABS[lang](badge)), ...(work === "test" && TEST[lang](badge)) };
+  const isExam = work === "exam";
+  const state = buildState(badge, updated);
+  const until = isExam && (isUk ? issueDay(badge.validUntil, lang) : longDay(badge.validUntil));
+  const W = { ...WORDS[lang], ...(work === "labs" && LABS[lang](badge)), ...(work === "test" && TEST[lang](badge)), ...(isExam && EXAM[lang]({ ...EXAM_FACTS, until, valid: state === "valid" })) };
   const kind = { ...KINDS[badge.badge], ...(isUk && KINDS[badge.badge].uk) };
+  const more = esc(kind.course ?? kind.exam);
   const english = `/learn/${badge.code}/`;
   const path = isUk ? `${english}uk/` : english;
   const issued = issueDay(badge.passed, lang);
@@ -663,12 +596,12 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
   const name = `<bdi>${esc(shown)}</bdi>`;
   const github = `https://github.com/${login}`;
   const url = `${SITE}${english}`; // on the certificate and in its QR code: one address in both languages
-  const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem, lang, ...(work === "labs" && { work, checked: badge.checked, own: badge.own }), ...(work === "test" && { work, asked: badge.asked, pass: badge.pass }) });
+  const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem, lang, ...(work === "labs" && { work, checked: badge.checked, own: badge.own }), ...(work === "test" && { work, asked: badge.asked, pass: badge.pass }), ...(isExam && { work, ...EXAM_FACTS, until: issueDay(badge.validUntil, lang) }) });
   const body = `
-<div class="label">${W.label} · <a href="${esc(kind.course)}">${W.about}</a> · <a href="${SITE}/">badges.flisk.si</a> · ${languageLink(english, isUk)}</div>
+<div class="label">${W.label} · <a href="${more}">${W.about}</a> · <a href="${SITE}/">badges.flisk.si</a> · ${languageLink(english, isUk)}</div>
 <div class="sheet" data-private>
   ${drawing.replace("<svg ", '<svg id="sheet" ')}
-  <div class="pass">
+  <div class="pass${isExam ? " gold" : ""}">
     <svg viewBox="0 424 872 752" aria-hidden="true"><use href="#sheet" width="2970" height="2100"/></svg>
     <div>
       <p class="kind">${W.kind}</p>
@@ -678,6 +611,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
       <p class="skills">${esc(kind.skills)}</p>
       <dl>
         <div><dt>${W.issued}</dt><dd>${esc(issued)}</dd></div>
+        ${isExam ? `<div><dt>${W.until}</dt><dd>${esc(issueDay(badge.validUntil, lang))}</dd></div>` : ""}
         <div><dt>${W.id}</dt><dd class="cert-id">${esc(badge.code)}</dd></div>
         <div><dt>${W.account}</dt><dd>github.com/${login}</dd></div>
       </dl>
@@ -685,10 +619,11 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
     </div>
   </div>
   <p class="stamp" aria-hidden="true">${W.stamp}</p>
+  <p class="stamp ended" aria-hidden="true">${W.ended}</p>
 </div>
 <div class="live">
-  <div id="status" data-api="${esc(learnOrigin)}" data-code="${esc(badge.code)}" data-badge="${esc(badge.badge)}" data-built="${esc(updated)}" data-endless="yes">
-    <span class="pill" data-state="valid" role="status">${W.valid}</span>
+  <div id="status" data-api="${esc(learnOrigin)}" data-code="${esc(badge.code)}" data-badge="${esc(badge.badge)}" data-built="${esc(updated)}"${isExam ? "" : ' data-endless="yes"'}>
+    <span class="pill" data-state="${state}" role="status">${esc(W.valid)}</span>
     <span class="note">${W.asOf} ${esc(updated)}</span>
   </div>
   <button class="btn" id="recheck" type="button" hidden>${W.again}</button>
@@ -702,7 +637,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
       <p><strong>${W.shows}</strong></p>
       <p>${W.does}</p>
       <p>${W.doesNot}</p>
-      <p>${W.level} <a href="${W.exam}">Flisk Foundations</a>.</p>
+      <p>${W.level}${isExam ? "" : ` <a href="${W.exam}">Flisk Foundations</a>.`}</p>
     </div>
   </div>
   <dl>
@@ -722,7 +657,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
 <section class="start">
   <h2 class="big">${W.start}</h2>
   <p>${W.course}</p>
-  <div class="btns"><a class="btn fill" href="${esc(kind.course)}">${W.build}</a></div>
+  <div class="btns"><a class="btn fill" href="${more}">${W.build}</a></div>
 </section>
 <p class="label">${W.status(esc(updated))}</p>
 <footer>${W.font} <a href="https://github.com/flisk-sh/badges/blob/main/PRIVACY.md">${W.privacy}</a>. <a href="https://github.com/flisk-sh/badges">${W.source}</a>.</footer>`;
@@ -735,5 +670,5 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
     lang,
     css: LEARN_CSS + CERT_CSS,
     scripts: `<script src="/learn/status.js" defer></script>\n`,
-  }).replace("<body>", '<body data-state="valid">');
+  }).replace("<body>", `<body data-state="${state}">`);
 }

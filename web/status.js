@@ -33,11 +33,11 @@
   // The same in Ukrainian. A certificate has no end date, so an answer with a date does not confirm it.
   function ukrainian(result, builtAt, endless) {
     if (result.state === "valid" && !result.validUntil) return "Підтверджено Flisk Learn";
-    if (result.state === "valid" && !endless) return "Дійсний до " + ukrainianDay(result.validUntil);
+    if (result.state === "valid" && !endless) return "Дійсна до " + ukrainianDay(result.validUntil);
     if (result.state === "expired" && !endless) return "Термін дії минув " + ukrainianDay(result.validUntil);
-    if (result.state === "withdrawn") return "Відкликано. Цей " + (endless ? "сертифікат" : "бейдж") + " приватний, його прибрали або його ніколи не було.";
+    if (result.state === "withdrawn") return "Відкликано. " + (endless ? "Цей сертифікат приватний, його" : "Ця сертифікація приватна, її") + " прибрали або " + (endless ? "його" : "її") + " ніколи не було.";
     if (result.state === "checking") return "Запитуємо Flisk Learn\u2026";
-    return "Зараз не вдалося перевірити. " + (endless ? "Сторінка показує" : "Дані нижче показують") + " лише те, що було відомо під час " + (endless ? "її збірки" : "збірки сторінки") + " (" + builtAt + ").";
+    return "Зараз не вдалося перевірити. " + "Сторінка показує лише те, що було відомо під час " + (endless ? "її збірки" : "збірки сторінки") + " (" + builtAt + ").";
   }
 
   // The words for each state. None of the "could not check" words may say the badge is good.
@@ -46,10 +46,9 @@
     if (result.state === "valid" && !result.validUntil) return "Confirmed by Flisk Learn";
     if (result.state === "valid") return "Valid until " + longDay(result.validUntil);
     if (result.state === "expired") return "Expired on " + longDay(result.validUntil);
-    if (result.state === "withdrawn") return "Withdrawn. This " + (endless ? "certificate" : "badge") + " is private, was taken down, or never existed.";
+    if (result.state === "withdrawn") return "Withdrawn. This " + (endless ? "certificate" : "certification") + " is private, was taken down, or never existed.";
     if (result.state === "checking") return "Checking with Flisk Learn\u2026";
-    if (endless) return "Could not check right now. This page shows only what was known when it was built (" + builtAt + ")."; // the certificate is above these words
-    return "Could not check right now. The details below are only what was known when this page was built (" + builtAt + ").";
+    return "Could not check right now. This page shows only what was known when it was built (" + builtAt + ")."; // the certificate is above these words
   }
 
   function check(doc, fetchFn) {

@@ -4,6 +4,8 @@
 //   c = { name, login, title, skills, date, code, url, qr, badge: { lines, ribbon }, lang }; name may be empty, qr is qrModules(url) of qr.js
 //   work is 'app' (the default), 'labs' or 'test'. With 'labs' (docs/adr/0031), checked and own say how many lab steps were checked, and how many not
 //   With 'test' (docs/adr/0032), asked is the number of questions and pass the pass mark. The result itself is on nothing
+//   With 'exam' (docs/adr/0030) it is the certification and not a course: until is the day it ends, asked and mark are the number of questions and
+//   the pass mark in percent, and badge.gold is true. Nothing else is gold
 //   lang is 'en' or 'uk'. title, skills, date and the badge come in that language already; the other words are here.
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const WORDS = {
@@ -42,10 +44,23 @@ const TEST = {
     honest: `Тест курсу: щоб скласти, треба ${pass} правильних відповідей з ${asked}. Можна користуватися уроками. Без нагляду.`,
   }),
 };
-const wordsOf = (c) => { const lang = WORDS[c.lang] ? c.lang : 'en'; return { ...WORDS[lang], ...(c.work === 'labs' && LABS[lang](c)), ...(c.work === 'test' && TEST[lang](c)) }; };
+// What differs when it is the certification, for the Flisk Foundations exam.
+const EXAM = {
+  en: ({ asked, mark }) => ({
+    certificate: 'Certification', by: 'EXAM GRADED BY', kind: 'CERTIFICATION', why: ['for passing the exam on the whole Flisk ecosystem', 'and earning the certification'], short: 'passed the exam and earned the certification',
+    topics: 'Exam areas', id: 'Certification ID', until: 'Valid until', honest: `Exam: ${asked} questions from a private set, pass mark ${mark}%. Open book. Not supervised.`, level: 'The score is private. The questions follow the products, so the certification ends after 12 months.',
+  }),
+  uk: ({ asked, mark }) => ({
+    certificate: 'Сертифікація', by: 'ІСПИТ ПЕРЕВІРЕНО', kind: 'СЕРТИФІКАЦІЯ', to: 'Цю сертифікацію отримує', why: ['за складений іспит', 'про всю екосистему Flisk'], short: 'за складений іспит про всю екосистему Flisk',
+    topics: 'Теми іспиту', id: 'Номер сертифікації', until: 'Дійсна до', honest: `Іспит: ${asked} запитань із закритого набору, прохідний бал ${mark}%. Можна користуватися матеріалами. Без нагляду.`, level: 'Результат приватний. Запитання змінюються разом із продуктами, тому сертифікація діє 12 місяців.',
+  }),
+};
+const wordsOf = (c) => { const lang = WORDS[c.lang] ? c.lang : 'en'; return { ...WORDS[lang], ...(c.work === 'labs' && LABS[lang](c)), ...(c.work === 'test' && TEST[lang](c)), ...(c.work === 'exam' && EXAM[lang](c)) }; };
 const DEEP = '#05261a', INK = '#0b1f16', MUTE = '#4c5f55', GREEN = '#0f7a43', MINT = '#7be0a6', PAPER = '#ffffff', LINE = '#d9d4c5';
 // A course certificate is silver. Gold is kept for the certification, the Flisk Foundations exam (docs/adr/0030).
-const METAL = '#9fb0aa', METAL2 = '#e6eeeb', SHADE = '#566a63', RIM = [METAL2, METAL, '#d3dfdb', '#7d918a'];
+const SILVER = { metal: '#9fb0aa', light: '#e6eeeb', shade: '#566a63', rim: ['#e6eeeb', '#9fb0aa', '#d3dfdb', '#7d918a'] };
+const GOLD = { metal: '#c9a227', light: '#f6e3a1', shade: '#7a5c0e', rim: ['#f6e3a1', '#c9a227', '#f3d97e', '#a67c12'] };
+export const metalOf = (b) => (b.gold ? GOLD : SILVER);
 const SANS = `'Flisk Sans','Helvetica Neue',Arial,sans-serif`, MONO = `'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace`;
 const n = (v, digits = 2) => +v.toFixed(digits);
 
@@ -94,16 +109,17 @@ const text = (x, y, s, size, o = {}) => `<text x="${n(x)}" y="${n(y)}" font-size
 const bolt = (x, y, s, c) => `<path transform="translate(${n(x)} ${n(y)}) scale(${s})" fill="${c}" d="M11 0 0 14h7l-2 10L18 9h-8z"/>`;
 
 /** The badge: 400 x 440 around (cx, cy) at scale 1. `id` keeps two drawings on one page apart. */
-export function emblem(cx, cy, s, { lines, ribbon }, id = 'e') {
+export function emblem(cx, cy, s, b, id = 'e') {
+  const { lines, ribbon } = b, { light, shade, rim } = metalOf(b);
   return `<g transform="translate(${n(cx)} ${n(cy)}) scale(${s})">
-<defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1">${[0, 0.45, 0.7, 1].map((at, i) => `<stop offset="${at}" stop-color="${RIM[i]}"/>`).join('')}</linearGradient>
+<defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1">${[0, 0.45, 0.7, 1].map((at, i) => `<stop offset="${at}" stop-color="${rim[i]}"/>`).join('')}</linearGradient>
 <linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e6a3d"/><stop offset="1" stop-color="#06301f"/></linearGradient><clipPath id="${id}c"><path d="${hex(0, 0, 178, 24)}"/></clipPath></defs>
 <path d="${hex(0, 0, 214, 30)}" fill="url(#${id}g)"/><path d="${hex(0, 0, 204, 28)}" fill="${DEEP}"/><path d="${hex(0, 0, 184, 25)}" fill="url(#${id}g)"/><path d="${hex(0, 0, 180, 24)}" fill="url(#${id}d)"/>
 <g clip-path="url(#${id}c)">${rosette(0, 0, 118, 34, 12, 10, `stroke="${MINT}" stroke-opacity=".16" stroke-width=".8"`, 2)}</g>
-${bolt(-18, -134, 2, METAL2)}
-${text(0, -58, 'FLISK LEARN', 17, { a: 'middle', w: 600, c: METAL2, ls: 4 })}
+${bolt(-18, -134, 2, light)}
+${text(0, -58, 'FLISK LEARN', 17, { a: 'middle', w: 600, c: light, ls: 4 })}
 ${lines.map((l, i) => text(0, -4 + i * 46, l, 45, { a: 'middle', w: 650, c: '#fff', ls: -0.8 })).join('')}
-<path d="M-196 74H196L186 98L196 122H-196L-186 98Z" fill="${SHADE}"/><path d="M-176 70H176V118H-176Z" fill="url(#${id}g)"/>
+<path d="M-196 74H196L186 98L196 122H-196L-186 98Z" fill="${shade}"/><path d="M-176 70H176V118H-176Z" fill="url(#${id}g)"/>
 ${text(0, 101, ribbon, 19, { a: 'middle', w: 700, c: DEEP, ls: ribbon.length > 16 ? 1.5 : 3 })}
 </g>`;
 }
@@ -122,12 +138,12 @@ export function qr(modules, x, y, size) {
 
 /** A4, landscape, in 1/10 mm, so 2970 x 2100. */
 export function sheet(c) {
-  const X = 1070, W = wordsOf(c), name = c.name || c.login, ns = fit(name, 1690, 168);
+  const X = 1070, W = wordsOf(c), name = c.name || c.login, ns = fit(name, 1690, 168), { metal } = metalOf(c.badge);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2970 2100" role="img" aria-label="${esc(`${W.certificate}: ${name}, ${c.title}, ${c.date}, ${W.code} ${c.code}, github.com/${c.login}`)}">
 <rect width="2970" height="2100" fill="${PAPER}"/>
 <clipPath id="sb"><path d="M0 0H860V2100H0Z"/></clipPath>
-<rect width="860" height="2100" fill="${DEEP}"/><g clip-path="url(#sb)">${rosette(430, 800, 620, 150, 18, 18, `stroke="${MINT}" stroke-opacity=".13" stroke-width="2"`)}${rosette(430, 800, 980, 120, 26, 12, `stroke="${METAL}" stroke-opacity=".14" stroke-width="2"`)}</g>
-<rect x="860" width="12" height="2100" fill="${METAL}"/>
+<rect width="860" height="2100" fill="${DEEP}"/><g clip-path="url(#sb)">${rosette(430, 800, 620, 150, 18, 18, `stroke="${MINT}" stroke-opacity=".13" stroke-width="2"`)}${rosette(430, 800, 980, 120, 26, 12, `stroke="${metal}" stroke-opacity=".14" stroke-width="2"`)}</g>
+<rect x="860" width="12" height="2100" fill="${metal}"/>
 ${emblem(430, 800, 1.62, c.badge, 's')}
 ${text(430, 1690, W.by, 30, { a: 'middle', w: 600, c: MINT, ls: 6 })}${text(430, 1744, 'learn.flisk.si', 42, { a: 'middle', w: 500, c: '#fff' })}
 <clipPath id="sp"><path d="M872 0H2970V2100H872Z"/></clipPath><g clip-path="url(#sp)">${rosette(2970, 0, 330, 60, 14, 9, `stroke="${GREEN}" stroke-opacity=".14" stroke-width="1.6"`)}</g>
@@ -135,13 +151,13 @@ ${bolt(X, 176, 3.1, GREEN)}${text(X + 78, 236, 'Flisk Learn', 62, { w: 650, ls: 
 ${text(X, 482, W.kind, 42, { w: 600, c: GREEN, ls: 9 })}
 ${text(X, 606, W.to, 46, { c: MUTE })}
 ${text(X - 4, 806, name, ns, { w: 550, ls: n(-ns * 0.02) })}
-<rect x="${X}" y="852" width="1690" height="4" fill="${METAL}"/>
+<rect x="${X}" y="852" width="1690" height="4" fill="${metal}"/>
 ${text(X, 950, W.why[0], 46, { c: MUTE })}
 ${text(X, 1010, W.why[1], 46, { c: MUTE })}
 ${text(X - 3, 1160, c.title, 104, { w: 650, ls: -2, c: DEEP, m: 1690 })}
 ${text(X, 1262, `${W.topics}: ${c.skills}`, 40, { w: 500, m: 1690 })}
 <rect x="${X}" y="1440" width="1690" height="2" fill="${LINE}"/>
-${[[W.date, c.date, X, SANS], [W.id, c.code, X + 520, MONO]].map(([l, v, x, f]) => text(x, 1526, l, 34, { c: MUTE }) + text(x, 1586, v, 46, { w: 550, f })).join('')}
+${[[W.date, c.date, X, SANS], [W.id, c.code, X + 520, MONO], ...(c.until ? [[W.until, c.until, X + 950, SANS]] : [])].map(([l, v, x, f]) => text(x, 1526, l, 34, { c: MUTE }) + text(x, 1586, v, 46, { w: 550, f, m: c.until && 440 })).join('')}
 ${text(X, 1700, W.account, 34, { c: MUTE })}${text(X, 1760, `github.com/${c.login}`, 46, { w: 550, m: 1340 })}
 ${qr(c.qr, 2470, 1500, 290)}
 ${text(X, 1886, `${W.verify}: ${c.url.replace('https://', '')}`, 36, { w: 550, c: GREEN })}
@@ -151,20 +167,21 @@ ${text(X, 1988, W.level, 30, { c: MUTE })}
 }
 /** LinkedIn's shape, 1200 x 627. */
 export function post(c) {
-  const X = 432, W = wordsOf(c), name = c.name || c.login, ns = fit(name, 704, 70);
+  const X = 432, W = wordsOf(c), name = c.name || c.login, ns = fit(name, 704, 70), { metal } = metalOf(c.badge);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 627" role="img" aria-label="${esc(`${W.certificate}: ${name}, ${c.title}, ${c.date}, ${W.code} ${c.code}, github.com/${c.login}`)}">
 <rect width="1200" height="627" fill="${PAPER}"/><clipPath id="pb"><path d="M0 0H372V627H0Z"/></clipPath><rect width="372" height="627" fill="${DEEP}"/>
-<g clip-path="url(#pb)">${rosette(186, 300, 265, 60, 18, 16, `stroke="${MINT}" stroke-opacity=".14" stroke-width="1"`, 2)}${rosette(186, 300, 420, 50, 26, 10, `stroke="${METAL}" stroke-opacity=".15" stroke-width="1"`, 2)}</g>
-<rect x="372" width="5" height="627" fill="${METAL}"/>${emblem(186, 312, 0.72, c.badge, 'p')}
+<g clip-path="url(#pb)">${rosette(186, 300, 265, 60, 18, 16, `stroke="${MINT}" stroke-opacity=".14" stroke-width="1"`, 2)}${rosette(186, 300, 420, 50, 26, 10, `stroke="${metal}" stroke-opacity=".15" stroke-width="1"`, 2)}</g>
+<rect x="372" width="5" height="627" fill="${metal}"/>${emblem(186, 312, 0.72, c.badge, 'p')}
 ${bolt(X, 56, 1.25, GREEN)}${text(X + 32, 80, 'Flisk Learn', 26, { w: 650 })}
 ${text(X, 176, W.kind, 18, { w: 600, c: GREEN, ls: 3.6 })}
 ${text(X - 2, 264, name, ns, { w: 550, ls: n(-ns * 0.02) })}
-<rect x="${X}" y="292" width="704" height="2" fill="${METAL}"/>
+<rect x="${X}" y="292" width="704" height="2" fill="${metal}"/>
 ${text(X, 334, W.short, 23, { c: MUTE, m: 704 })}
 ${text(X - 1, 398, c.title, 50, { w: 650, ls: -1, c: DEEP, m: 704 })}
 ${text(X, 440, `${W.topics}: ${c.skills}`, 18, { w: 500, m: 704 })}
-${text(X, 502, W.date, 16, { c: MUTE })}${text(X, 529, c.date, 22, { w: 550 })}
+${text(X, 502, W.date, 16, { c: MUTE })}${text(X, 529, c.date, 22, { w: 550, m: c.until && 190 })}
 ${text(X + 230, 502, W.id, 16, { c: MUTE })}${text(X + 230, 529, c.code, 22, { w: 550, f: MONO })}
+${c.until ? text(X + 420, 502, W.until, 16, { c: MUTE }) + text(X + 420, 529, c.until, 22, { w: 550, m: 190 }) : ''}
 ${text(X, 567, `github.com/${c.login}`, 18, { w: 500, m: 580 })}
 ${qr(c.qr, 1050, 482, 86)}
 </svg>`;
