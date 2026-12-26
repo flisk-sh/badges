@@ -11,3 +11,5 @@ The page of a badge or a certificate makes one more request: the status check to
 A certificate for a finished project is public only for the same reason. Its page shows the name the person typed for the certificate, if there is one, the GitHub login, the date of the check, the name of the repository, the address of the app, the version of the check and the code. It links to the repository on GitHub and to the app; nothing is loaded from the app until the visitor opens it. The person writes the name in Learn, and Flisk does not check it. Without a name the page shows the GitHub login. The owner of the app may see that visit in their own analytics. "Make private" and "Delete my results" in Learn work as for a badge.
 
 A certificate for the labs of a course is public in the same way. In place of a repository and an app, its page shows how many lab steps Flisk Learn checked and how many it did not check. It does not show which steps, or when each one passed.
+
+The page of a certificate for a course test shows the number of questions and the pass mark. It never shows how many answers were right.

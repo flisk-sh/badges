@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { aggregate, attachSeats } from "../src/collect.mjs";
 import { sheet } from "../src/certificate-art.js";
 import { BADGE_WORDS } from "../src/badge-words.mjs";
-import { LABS, WORDS } from "../src/certificate-words.mjs";
+import { LABS, TEST, WORDS } from "../src/certificate-words.mjs";
 import { goodName, isCertificate, KINDS, LearnListError, parseList, readList } from "../src/learn.mjs";
 import { qrModules } from "../src/qr.js";
 import { certificatePage, learnPage, renderSite } from "../src/render.mjs";
@@ -35,7 +35,7 @@ const one = (patch) => ({ badges: [{ ...good, ...patch }] });
 // ---- the list ----
 
 test("a good list is read and extra fields such as a score are dropped", () => {
-  assert.equal(badges.length, 9);
+  assert.equal(badges.length, 10);
   assert.deepEqual(Object.keys(badges[4]).sort(), ["badge", "code", "id", "login", "passed", "validUntil", "version"]);
   assert.ok(!JSON.stringify(site).includes("970213"), "no score anywhere") // a number that the drawing of the certificate cannot have;
 });
@@ -84,7 +84,7 @@ const noSleep = { sleep: async () => {} };
 
 test("readList reads a 200 answer", async () => {
   const result = await readList({ fetch: reply(200, JSON.stringify(list)), ...noSleep });
-  assert.equal(result.badges.length, 9);
+  assert.equal(result.badges.length, 10);
 });
 
 test("readList asks the public list route", async () => {
@@ -613,6 +613,16 @@ test("the page of a labs certificate says how many steps were checked and how ma
   for (const page of [mixed, all, site["learn/1ABSMXED0001/uk/index.html"]]) assert.doesNotMatch(page, /undefined|р\.\.|app\.flisk\.si|React|See the code/);
 });
 
+test("a course test has the pass mark, and never the number of right answers", () => {
+  const row = list.certificates.find((c) => c.badge === "docker"), read = (patch) => parseList({ badges: [], certificates: [{ ...row, ...patch }] }).badges;
+  assert.deepEqual(read({ right: 9 }), [{ code: "1ABTEST0001X", login: "ada-renamed", id: 101, badge: "docker", passed: "2026-12-26T11:30:00Z", version: "1", asked: 10, pass: 8 }]);
+  for (const patch of [{ asked: undefined }, { pass: undefined }, { pass: 11 }, { pass: 0 }, { asked: "10" }, { asked: 1000 }]) assert.throws(() => read(patch), LearnListError, JSON.stringify(patch));
+  const page = site["learn/1ABTEST0001X/index.html"];
+  assert.match(page, /<title>ada-renamed passed the test of the course Docker Basics for Flisk<\/title>/);
+  assert.match(page, /Course test: 8 of 10 right answers are needed to pass\. Open book\. Not supervised\./);
+  for (const text of [page, site["learn/1ABTEST0001X/uk/index.html"]]) assert.doesNotMatch(text, /undefined|р\.\.|lab steps|React/);
+});
+
 test("every course certificate says that the certification is a separate exam", () => {
   for (const { code } of list.certificates) {
     assert.match(site[`learn/${code}/index.html`], /This is a course certificate\. The Flisk certification is a separate exam: <a href="https:\/\/learn\.flisk\.si\/certification">Flisk Foundations<\/a>/);
@@ -649,7 +659,7 @@ test("the QR code and the address on the certificate are the same in both langua
 });
 
 test("nothing on the Ukrainian page is still in English", () => {
-  const uk = ["N0DEREACT001", "1ABSMXED0001", "1ABSA110001X"].map((code) => site[`learn/${code}/uk/index.html`]).join("");
+  const uk = ["N0DEREACT001", "1ABSMXED0001", "1ABSA110001X", "1ABTEST0001X"].map((code) => site[`learn/${code}/uk/index.html`]).join("");
   const texts = uk.split("<").filter((piece) => !/^(?:style|script)\b/i.test(piece)).map((piece) => piece.slice(piece.indexOf(">") + 1));
   assert.ok(texts.filter((text) => /[а-яіїєґ]{3,}/i.test(text)).length > 10);
   for (const text of texts) assert.doesNotMatch(text, /[A-Za-z]{3,} (?:[a-z]{2,}|[a-z] )/, text);
@@ -658,6 +668,7 @@ test("nothing on the Ukrainian page is still in English", () => {
 test("both languages have every sentence, and the script has Ukrainian words that never say too much", () => {
   assert.deepEqual(Object.keys(WORDS.uk), Object.keys(WORDS.en));
   assert.deepEqual(Object.keys(LABS.uk({ checked: 1, own: 1 })), Object.keys(LABS.en({ checked: 1, own: 1 })));
+  assert.deepEqual(Object.keys(TEST.uk({ asked: 1, pass: 1 })), Object.keys(TEST.en({ asked: 1, pass: 1 })));
   const say = (state) => status.words({ state }, UPDATED, true, "uk");
   assert.equal(say("valid"), "Підтверджено Flisk Learn");
   assert.match(say("withdrawn"), /^Відкликано/);

@@ -6,10 +6,11 @@ export const LEARN_ORIGIN = "https://learn.flisk.si";
 
 // For the picture of a link, which cannot know how many steps were checked for one person.
 const LABS_SUMMARY = { en: "Passed the lab steps that Flisk Learn checks with a command", uk: "виконано кроки лаб, які Flisk Learn перевіряє командою" };
+const TEST_SUMMARY = { en: "Passed the short test at the end of the course", uk: "складено короткий тест наприкінці курсу" };
 
 // One entry per kind. A kind with a `course` is a course certificate, which has no end date. By default it is for a finished project and
 // has a repository and an app. With `work: "labs"` (ADR 0031 in flisk-sh/learn) it is for lab steps, and has how many were checked and how
-// many were not. The words are the same as in flisk-sh/learn (LOOK in web/certificate.js), so both draw the same certificate.
+// many were not. With `work: "test"` (ADR 0032 there) it is for a short test, and has the number of questions and the pass mark. The words are the same as in flisk-sh/learn (LOOK in web/certificate.js), so both draw the same certificate.
 export const KINDS = {
   foundations: {
     title: "Flisk Foundations",
@@ -178,6 +179,134 @@ export const KINDS = {
       emblem: { lines: ["AI для", "замовника"], ribbon: "ЛАБИ ПРОЙДЕНО" },
     },
   },
+  agents: {
+    work: "test",
+    title: "Agents, Computers and Models",
+    summary: TEST_SUMMARY.en,
+    image: "agents.png",
+    course: "https://learn.flisk.si/courses/agents",
+    skills: "Fleet  ·  Run My Agents  ·  Flisk Inference  ·  Flisk Jobs  ·  Chat",
+    emblem: { lines: ["Agents and", "computers"], ribbon: "TEST PASSED" },
+    uk: {
+      title: "Агенти, комп’ютери й моделі",
+      summary: TEST_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/agents",
+      skills: "Fleet  ·  Run My Agents  ·  Flisk Inference  ·  Flisk Jobs  ·  Chat",
+      emblem: { lines: ["Агенти й", "комп’ютери"], ribbon: "ТЕСТ СКЛАДЕНО" },
+    },
+  },
+  publish: {
+    work: "test",
+    title: "Publish and Get Found",
+    summary: TEST_SUMMARY.en,
+    image: "publish.png",
+    course: "https://learn.flisk.si/courses/publish",
+    skills: "Pages  ·  Ship  ·  Citable  ·  README Score  ·  Flisk Analytics",
+    emblem: { lines: ["Publish and", "get found"], ribbon: "TEST PASSED" },
+    uk: {
+      title: "Публікація і видимість",
+      summary: TEST_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/publish",
+      skills: "Pages  ·  Ship  ·  Citable  ·  README Score  ·  Flisk Analytics",
+      emblem: { lines: ["Публікація", "й видимість"], ribbon: "ТЕСТ СКЛАДЕНО" },
+    },
+  },
+  change: {
+    work: "test",
+    title: "Change Things Safely",
+    summary: TEST_SUMMARY.en,
+    image: "change.png",
+    course: "https://learn.flisk.si/courses/change",
+    skills: "GEL  ·  Safe deploys  ·  Migrations  ·  Traces  ·  Cilytics",
+    emblem: { lines: ["Change", "safely"], ribbon: "TEST PASSED" },
+    uk: {
+      title: "Безпечні зміни",
+      summary: TEST_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/change",
+      skills: "GEL  ·  Безпечний деплой  ·  Міграції  ·  Traces  ·  Cilytics",
+      emblem: { lines: ["Безпечні", "зміни"], ribbon: "ТЕСТ СКЛАДЕНО" },
+    },
+  },
+  identity: {
+    work: "test",
+    title: "Sign-in and Connections",
+    summary: TEST_SUMMARY.en,
+    image: "identity.png",
+    course: "https://learn.flisk.si/courses/identity",
+    skills: "Flisk Login  ·  Signed tokens  ·  Connectors  ·  Approvals",
+    emblem: { lines: ["Sign-in and", "connections"], ribbon: "TEST PASSED" },
+    uk: {
+      title: "Вхід і підключення",
+      summary: TEST_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/identity",
+      skills: "Flisk Login  ·  Підписані токени  ·  Connectors  ·  Підтвердження",
+      emblem: { lines: ["Вхід і", "підключення"], ribbon: "ТЕСТ СКЛАДЕНО" },
+    },
+  },
+  business: {
+    work: "test",
+    title: "Flisk Business for Owners",
+    summary: TEST_SUMMARY.en,
+    image: "business.png",
+    course: "https://learn.flisk.si/courses/business",
+    skills: "Website check  ·  AI search  ·  Email settings  ·  First customer",
+    emblem: { lines: ["Flisk", "Business"], ribbon: "TEST PASSED" },
+    uk: {
+      title: "Flisk Business для власників",
+      summary: TEST_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/business",
+      skills: "Перевірка сайту  ·  Пошук через AI  ·  Налаштування пошти  ·  Перший клієнт",
+      emblem: { lines: ["Flisk", "Business"], ribbon: "ТЕСТ СКЛАДЕНО" },
+    },
+  },
+  docker: {
+    work: "test",
+    title: "Docker Basics for Flisk",
+    summary: TEST_SUMMARY.en,
+    image: "docker.png",
+    course: "https://learn.flisk.si/courses/docker",
+    skills: "Images  ·  Containers  ·  Ports  ·  Volumes  ·  Dockerfile  ·  Compose",
+    emblem: { lines: ["Docker", "basics"], ribbon: "TEST PASSED" },
+    uk: {
+      title: "Основи Docker для Flisk",
+      summary: TEST_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/docker",
+      skills: "Образи  ·  Контейнери  ·  Порти  ·  Томи  ·  Dockerfile  ·  Compose",
+      emblem: { lines: ["Основи", "Docker"], ribbon: "ТЕСТ СКЛАДЕНО" },
+    },
+  },
+  tilt: {
+    work: "test",
+    title: "Tilt Basics for Flisk",
+    summary: TEST_SUMMARY.en,
+    image: "tilt.png",
+    course: "https://learn.flisk.si/courses/tilt",
+    skills: "Tiltfile  ·  Live update  ·  Tilt screen  ·  Common errors",
+    emblem: { lines: ["Tilt", "basics"], ribbon: "TEST PASSED" },
+    uk: {
+      title: "Основи Tilt для Flisk",
+      summary: TEST_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/tilt",
+      skills: "Tiltfile  ·  Live update  ·  Екран Tilt  ·  Типові помилки",
+      emblem: { lines: ["Основи", "Tilt"], ribbon: "ТЕСТ СКЛАДЕНО" },
+    },
+  },
+  cloudflare: {
+    work: "test",
+    title: "Cloudflare Workers Basics",
+    summary: TEST_SUMMARY.en,
+    image: "cloudflare.png",
+    course: "https://learn.flisk.si/courses/cloudflare",
+    skills: "Workers  ·  Static assets  ·  KV  ·  D1  ·  Durable Objects  ·  Free plan",
+    emblem: { lines: ["Workers", "basics"], ribbon: "TEST PASSED" },
+    uk: {
+      title: "Основи Cloudflare Workers",
+      summary: TEST_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/cloudflare",
+      skills: "Workers  ·  Статичні файли  ·  KV  ·  D1  ·  Durable Objects  ·  Безкоштовний план",
+      emblem: { lines: ["Основи", "Workers"], ribbon: "ТЕСТ СКЛАДЕНО" },
+    },
+  },
 };
 
 export class LearnListError extends Error {}
@@ -199,7 +328,7 @@ export function goodName(name) {
   return length >= 2 && length <= 60 && /^[\p{L}\p{M}.'’-]+(?: [\p{L}\p{M}.'’-]+)*$/u.test(name) && /\p{L}/u.test(name) && !/\p{Default_Ignorable_Code_Point}|^\p{M}|\.\p{L}\p{M}*\p{L}|(?:[\p{Mn}\p{Me}]\p{Mc}*){5}/u.test(name);
 }
 
-// How many lab steps a certificate can name. No course has near as many.
+// How many lab steps or questions a certificate can name. No course has near as many.
 const COUNT = (n, least) => Number.isSafeInteger(n) && n >= least && n <= 999;
 
 export const isCertificate = (kind) => Boolean(KINDS[kind]?.course);
@@ -223,7 +352,7 @@ export function parseList(body, { warn = () => {} } = {}) {
   const read = (list) => (entry, index) => {
     const where = `${list}[${index}]`;
     if (!isPlain(entry)) throw new LearnListError(`${where} is not an object`);
-    const { code, login, id, badge, passed, validUntil, version, repo, host, checked, own, name } = entry;
+    const { code, login, id, badge, passed, validUntil, version, repo, host, checked, own, asked, pass, name } = entry;
     if (typeof code !== "string" || !CODE.test(code)) throw new LearnListError(`${where}.code is not 12 Crockford base32 characters`);
     if (seen.has(code)) throw new LearnListError(`${where}.code ${code} appears twice`);
     seen.add(code);
@@ -239,14 +368,15 @@ export function parseList(body, { warn = () => {} } = {}) {
     // Only the fields named here are kept. Anything else Learn adds is dropped, so it can never reach a page.
     if (isCertificate(badge)) {
       if (validUntil !== undefined) throw new LearnListError(`${where}.validUntil (${code}) is there, but a certificate has no end date`);
-      const labs = KINDS[badge].work === "labs";
+      const { work } = KINDS[badge], labs = work === "labs", test = work === "test";
       if (labs && !COUNT(checked, 1)) throw new LearnListError(`${where}.checked (${code}) is not a number of lab steps`);
       if (labs && !COUNT(own, 0)) throw new LearnListError(`${where}.own (${code}) is not a number of lab steps`);
-      if (!labs && (typeof repo !== "string" || !REPO.test(repo))) throw new LearnListError(`${where}.repo (${code}) is not a repository name`);
-      if (!labs && (typeof host !== "string" || !HOST.test(host))) throw new LearnListError(`${where}.host (${code}) is not an address under app.flisk.si`);
+      if (test && !(COUNT(asked, 1) && COUNT(pass, 1) && pass <= asked)) throw new LearnListError(`${where}.asked and .pass (${code}) are not a number of questions and a pass mark`);
+      if (!work && (typeof repo !== "string" || !REPO.test(repo))) throw new LearnListError(`${where}.repo (${code}) is not a repository name`);
+      if (!work && (typeof host !== "string" || !HOST.test(host))) throw new LearnListError(`${where}.host (${code}) is not an address under app.flisk.si`);
       const named = goodName(name);
       if (name !== undefined && name !== null && !named) warn(`${where}.name (${code}) breaks the rules for a name, so the page shows the GitHub login.`);
-      badges.push({ code, login, id, badge, passed, version, ...(labs ? { checked, own } : { repo, host }), ...(named && { name }) });
+      badges.push({ code, login, id, badge, passed, version, ...(labs ? { checked, own } : test ? { asked, pass } : { repo, host }), ...(named && { name }) });
       return;
     }
     if (!(time(validUntil) > time(passed))) throw new LearnListError(`${where}.validUntil (${code}) is not an ISO 8601 UTC time after passed`);
