@@ -320,6 +320,22 @@ export const KINDS = {
       emblem: { lines: ["Основи", "Workers"], ribbon: "ТЕСТ СКЛАДЕНО" },
     },
   },
+  "claude-projects": {
+    work: "test",
+    title: "Working with Claude Projects",
+    summary: TEST_SUMMARY.en,
+    image: "claude-projects.png",
+    course: "https://learn.flisk.si/courses/claude-projects",
+    skills: "Goals  ·  Instructions  ·  Threads  ·  Approvals  ·  Checking results  ·  Routines",
+    emblem: { lines: ["Claude", "Projects"], ribbon: "TEST PASSED" },
+    uk: {
+      title: "Робота з Claude Projects",
+      summary: TEST_SUMMARY.uk,
+      course: "https://learn.flisk.si/uk/courses/claude-projects",
+      skills: "Цілі  ·  Інструкції  ·  Треди  ·  Дозволи  ·  Перевірка результатів  ·  Регулярні завдання",
+      emblem: { lines: ["Claude", "Projects"], ribbon: "ТЕСТ СКЛАДЕНО" },
+    },
+  },
 };
 
 export class LearnListError extends Error {}
