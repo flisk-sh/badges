@@ -742,3 +742,14 @@ test("the certification shows the name that the person typed, and the login when
   assert.match(draw("Ada Example"), /Flisk did not check the name/);
   assert.match(draw("evil.com"), new RegExp(`<title>${good.login} passed Flisk Foundations</title>`));
 });
+
+test("a certificate of the Claude Projects course is read from the list and gets its own page", () => {
+  const row = { ...list.certificates.find((c) => c.badge === "docker"), badge: "claude-projects" };
+  const [one, ...others] = parseList({ badges: [], certificates: [row] }).badges;
+  assert.deepEqual([one.badge, others.length], ["claude-projects", 0]);
+  const page = certificatePage(one, { updated: UPDATED });
+  assert.match(page, /Working with Claude Projects/);
+  assert.match(page, /<meta property="og:image" content="https:\/\/badges\.flisk\.si\/learn\/claude-projects\.png">/);
+  assert.match(page, /https:\/\/learn\.flisk\.si\/courses\/claude-projects/);
+  assert.doesNotMatch(page, /undefined/);
+});
