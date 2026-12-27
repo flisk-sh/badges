@@ -519,6 +519,13 @@ test("a page with a name shows it everywhere, with the GitHub account, and says 
   assert.ok(!/<dt>Name<\/dt>|wrote the name/.test(without));
 });
 
+test("a certificate for labs names only topics that a lab step checks", () => {
+  // The labs of these courses install Flisk, make a project and add a service; and write a program and a web page.
+  assert.equal(KINDS.run.skills, "Flisk CLI  ·  Project setup  ·  Services");
+  assert.equal(KINDS["first-code"].skills, "Terminal  ·  JavaScript  ·  Web page");
+  for (const kind of ["run", "first-code"]) assert.equal(KINDS[kind].uk.skills.split("·").length, 3, `${kind}: as many topics in Ukrainian`);
+});
+
 test("the page has the drawing of the certificate, in the order a hiring manager reads", () => {
   const page = site["learn/N0DEREACT001/index.html"];
   const url = "https://badges.flisk.si/learn/N0DEREACT001/";
