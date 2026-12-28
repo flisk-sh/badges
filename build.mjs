@@ -84,6 +84,7 @@ const files = renderSite({ ...result, updated, totalSeats: config.registry.seats
 // Files that are not text: the fixed preview picture, and the script that asks Learn for the status.
 const asset = (file) => readFile(new URL(file, import.meta.url));
 for (const kind of Object.keys(KINDS)) files[`learn/${KINDS[kind].image}`] = await asset(`./assets/learn-${kind}.png`);
+files["og.png"] = await asset("./assets/og.png");
 files["learn/status.js"] = await asset("./web/status.js");
 await rm(outDir, { recursive: true, force: true });
 for (const [path, contents] of Object.entries(files)) {

@@ -129,3 +129,10 @@ test("pages say how often they are built", () => {
   assert.match(site["grace-202/index.html"], /about every 6 hours/);
   assert.doesNotMatch(Object.values(site).join(""), /30 minutes/);
 });
+
+test("the front page has a share image of 1200x630", () => {
+  assert.ok(site["index.html"].includes('<meta property="og:image" content="https://badges.flisk.si/og.png">'));
+  assert.ok(!site["ada-renamed-101/index.html"].includes("badges.flisk.si/og.png"));
+  const png = readFileSync(new URL("../assets/og.png", import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+});
