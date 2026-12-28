@@ -360,6 +360,12 @@ ${FOOTER(updated)}`;
     title: "Flisk badges",
     description: `${people.length} people outside the Flisk team have merged ${total} pull requests. Each has a page and README badges.`,
     path: "/",
+    head:
+      `<meta property="og:url" content="${SITE}/">\n` +
+      `<meta property="og:type" content="website">\n` +
+      `<meta property="og:image" content="${SITE}/og.png">\n` +
+      `<meta property="og:image:width" content="1200">\n` +
+      `<meta property="og:image:height" content="630">\n`,
     body,
   });
 }
