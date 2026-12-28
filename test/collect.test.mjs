@@ -75,6 +75,20 @@ test("withRetry retries 5xx and 429, not 4xx", async () => {
   assert.equal(notFound, 1);
 });
 
+test("withRetry asks again when the connection drops, and not on a mistake in the code", async () => {
+  let calls = 0;
+  const dropped = () => new TypeError("fetch failed", { cause: { code: "UND_ERR_SOCKET" } });
+  const out = await withRetry("x", async () => { if (++calls < 3) throw dropped(); return "ok"; }, { sleep: async () => {} });
+  assert.equal(out, "ok");
+  assert.equal(calls, 3);
+  calls = 0;
+  await assert.rejects(withRetry("x", async () => { calls++; throw dropped(); }, { tries: 2, sleep: async () => {} }), /fetch failed/);
+  assert.equal(calls, 2);
+  calls = 0;
+  await assert.rejects(withRetry("x", async () => { calls++; undefined.x; }, { sleep: async () => {} }), TypeError);
+  assert.equal(calls, 1);
+});
+
 function fakeFetch(routes) {
   const seen = [];
   const fetch = async (url, init = {}) => {

@@ -30,7 +30,9 @@ export async function withRetry(what, fn, { tries = 4, sleep = (ms) => new Promi
       return await fn();
     } catch (error) {
       const status = error.status ?? 0;
-      if (!(status === 429 || status >= 500) || attempt >= tries) throw error;
+      // fetch throws a TypeError with a cause when the connection drops: GitHub gave no answer, so ask again.
+      const dropped = error instanceof TypeError && error.cause !== undefined;
+      if (!(dropped || status === 429 || status >= 500) || attempt >= tries) throw error;
       await sleep(attempt * attempt * 5000);
     }
   }
