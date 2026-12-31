@@ -501,7 +501,12 @@ const alternates = (english) => [["en", english], ["uk", `${english}uk/`], ["x-d
 
 // ---- the certification for the exam (ADR 0030 in flisk-sh/learn), and course certificates (ADR 0022 and 0031 there): for a finished project, for the labs of a course, or for its test (ADR 0032) ----
 
+// Who issues every certificate: the same page as the LinkedIn entry names (ADR 0014 in flisk-sh/learn).
+const LINKEDIN_PAGE = "https://www.linkedin.com/company/flisk-si/";
+
 const CERT_CSS = `
+.take{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-top:14px}
+.take p{margin:0;min-width:0}.take .label{display:block}.take strong{font-size:18px}.take .btns{margin:0}
 main{max-width:1152px;padding-top:32px}
 .sheet{position:relative;margin:14px 0 0}
 .sheet>svg,.pass{display:block;box-shadow:0 0 0 1px var(--hair),0 18px 50px -18px rgba(4,18,10,.45)}
@@ -557,7 +562,7 @@ body[data-state=valid] .sheet{margin:0}
 /* A little lower than the paper, so that rounding never makes a second page. */
 body[data-state=valid] .sheet>svg{width:297mm;height:209.9mm;box-shadow:none}
 .sheet>svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.btn,.start{display:none}
+.btn,.start,.take{display:none}
 }
 `;
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -604,7 +609,11 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
   const url = `${SITE}${english}`; // on the certificate and in its QR code: one address in both languages
   const drawing = sheet({ name: badge.name, login: badge.login, title: kind.title, skills: kind.skills, date: issued, code: badge.code, url, qr: qrModules(url), badge: kind.emblem, lang, ...(work === "labs" && { work, checked: badge.checked, own: badge.own }), ...(work === "test" && { work, asked: badge.asked, pass: badge.pass }), ...(isExam && { work, ...EXAM_FACTS, until: issueDay(badge.validUntil, lang) }) });
   const body = `
-<div class="label">${W.label} · <a href="${more}">${W.about}</a> · <a href="${SITE}/">badges.flisk.si</a> · ${languageLink(english, isUk)}</div>
+<div class="label">${W.label} · <a href="${SITE}/">badges.flisk.si</a> · ${languageLink(english, isUk)}</div>
+<nav class="take">
+  <p><span class="label">${W.about}</span><strong>${esc(kind.title)}</strong></p>
+  <div class="btns"><a class="btn fill" href="${more}">${W.build}</a><a class="btn" href="${W.allUrl}">${W.all}</a></div>
+</nav>
 <div class="sheet" data-private>
   ${drawing.replace("<svg ", '<svg id="sheet" ')}
   <div class="pass${isExam ? " gold" : ""}">
@@ -652,7 +661,7 @@ export function certificatePage(badge, { updated, learnOrigin = LEARN_ORIGIN, ow
     <dt>${W.issued}</dt><dd>${esc(issued)}<small>${W.endless}</small></dd>
     <dt>${W.id}</dt><dd><code class="cert-id">${esc(badge.code)}</code></dd>
     <dt>${W.teaches}</dt><dd>${esc(kind.skills)}</dd>
-    <dt>${W.by}</dt><dd>${W.flisk}<small>${W.version(esc(badge.version))}</small></dd>
+    <dt>${W.by}</dt><dd><a href="${LINKEDIN_PAGE}">flisk.si</a>, ${W.flisk}<small>${W.version(esc(badge.version))}</small></dd>
   </dl>
 </section>
 <section class="work" data-private>
