@@ -532,7 +532,7 @@ test("the page has the drawing of the certificate, in the order a hiring manager
   const { title, skills, emblem } = KINDS["node-react"];
   const drawing = sheet({ login: "ada-renamed", title, skills, date: "December 23, 2026", code: "N0DEREACT001", url, qr: qrModules(url), badge: emblem });
   assert.ok(page.includes(drawing.slice("<svg ".length)), "the same drawing as in Learn");
-  const order = ['<svg id="sheet"', 'id="status"', "What this shows, and what it does not", "See the code", "What Flisk Learn checked", "Build yours, free"].map((words) => page.indexOf(words));
+  const order = ['<svg id="sheet"', 'id="status"', "What this shows, and what it does not", "See the code", "What Flisk Learn checked", "Build yours, free"].map((words) => page.lastIndexOf(words)); // the button is above the certificate too
   assert.ok(order.every((at) => at > 0), String(order));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(page, /@page\{size:A4 landscape;margin:0\}/);
@@ -650,10 +650,12 @@ test("a certificate has a page in Ukrainian, and the two name each other", () =>
 });
 
 test("the course is one click away above the certificate, in the language of the page", () => {
-  for (const [path, link] of [["", '<a href="https://learn.flisk.si/courses/node-react">The free course</a>'], ["uk/", '<a href="https://learn.flisk.si/uk/courses/node-react">Безкоштовний курс</a>']]) {
+  for (const [path, link] of [["", '<a class="btn" href="https://learn.flisk.si/">All free courses</a>'], ["uk/", '<a class="btn" href="https://learn.flisk.si/uk">Усі безкоштовні курси</a>']]) {
     const page = site[`learn/N0DEREACT001/${path}index.html`];
     const at = page.indexOf(link);
     assert.ok(at > 0 && at < page.indexOf('<svg id="sheet"'), link);
+    const course = page.indexOf(`<a class="btn fill" href="https://learn.flisk.si/${path}courses/node-react">`);
+    assert.ok(course > 0 && course < at, "the button of this course comes first");
   }
 });
 
